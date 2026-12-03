@@ -14,7 +14,8 @@ import {
   type Activity,
   type Sample,
 } from "../running/model";
-import { StoryCard } from "../running/StoryCard";
+import { StoryCanvas } from "../running/StoryCanvas";
+import { newStoryOptions } from "../running/story-layout";
 import { activityRouteGeometry } from "../maps/running-map-types";
 import { collect, running, stop } from "../running/gps.native";
 import { change } from "../running/storage";
@@ -137,13 +138,28 @@ test("the detail map and exported StoryCard preserve each measured line and keep
       line.map((sample) => [sample.longitude, sample.latitude]),
     ),
   });
-  const view = render(<StoryCard withRoute mode="Run" result={result} />);
+  const options = newStoryOptions();
+  const props = {
+    template: "The Route" as const,
+    mode: "Run" as const,
+    result,
+    started: a.started,
+    units: "km" as const,
+  };
+  const view = render(<StoryCanvas {...props} options={options} />);
+  expect(view.UNSAFE_queryAllByType(Polyline)).toHaveLength(0);
+  view.rerender(
+    <StoryCanvas
+      {...props}
+      options={{ ...options, show: { ...options.show, route: true } }}
+    />,
+  );
   const strokes = view
     .UNSAFE_getAllByType(Polyline)
     .map((line) => String(line.props.points).split(" "));
   expect(strokes.map((points) => points.length)).toEqual([2, 2]);
   expect(strokes[0][1]).not.toBe(strokes[1][0]);
-  view.rerender(<StoryCard withRoute={false} mode="Run" result={result} />);
+  view.rerender(<StoryCanvas {...props} options={newStoryOptions()} />);
   expect(view.UNSAFE_queryAllByType(Polyline)).toHaveLength(0);
 });
 

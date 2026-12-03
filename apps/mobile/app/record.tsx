@@ -24,8 +24,6 @@ import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
 
 import { useColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
-import { shareCard } from "../src/running/activity-share";
-import { StoryCard } from "../src/running/StoryCard";
 import { CompletionMetrics } from "../src/running/CompletionMetrics";
 import { useConquest } from "../src/conquest/context";
 import { CaptureSummary, ChallengeSetup } from "../src/conquest/ui";
@@ -175,8 +173,6 @@ export default function RecordActivity() {
     return () => gps.stop();
   }, [focused, foreground, loaded, !!a, !!saved, loading, gps, owner]);
   const lock = useRef(false);
-  const card = useRef<View>(null);
-  const [withRoute, route] = useState(false);
   useEffect(() => {
     if (loading) return;
     let live = true;
@@ -1028,28 +1024,27 @@ export default function RecordActivity() {
                   secondary
                   onPress={() => router.dismissTo("/(tabs)")}
                 />
-                <StoryCard
-                  ref={card}
-                  mode={a.mode}
-                  result={result}
-                  withRoute={withRoute}
-                  units={prefs.units}
-                />
-                <View style={styles.row}>
-                  <Label>Include exact route in card</Label>
-                  <Switch
-                    accessibilityLabel="Include exact route in card"
-                    value={withRoute}
-                    onValueChange={route}
+                {!saved && (
+                  <Button
+                    label="View activity"
+                    secondary
+                    onPress={() =>
+                      router.replace({
+                        pathname: "/record",
+                        params: { saved: a.id },
+                      })
+                    }
                   />
-                </View>
+                )}
                 <Button
-                  secondary
-                  disabled={busy || Platform.OS === "web"}
-                  label="Share story image"
+                  label="Create story"
                   onPress={() =>
-                    void perform(async () => {
-                      if (card.current) await shareCard(card.current);
+                    router.push({
+                      pathname: "/story-studio",
+                      params: {
+                        id: a.id,
+                        ...(fromArchive && { archive: "yes" }),
+                      },
                     })
                   }
                 />
