@@ -283,7 +283,7 @@ export default function RunningMap({
             backgroundColor: "#07111F",
           }}
         >
-          <Label style={{ fontSize: 14 }}>N</Label>
+          <Label style={{ fontSize: 14, color: "#EAF4FF" }}>N</Label>
         </Pressable>
       )}
       {limited && status === "ready" && (
@@ -297,7 +297,7 @@ export default function RunningMap({
             backgroundColor: "#07111F",
           }}
         >
-          <Label style={{ fontSize: 12 }}>
+          <Label style={{ fontSize: 12, color: "#EAF4FF" }}>
             Some map tiles are temporarily unavailable. Try another layer or
             retry.
           </Label>
@@ -305,7 +305,7 @@ export default function RunningMap({
             accessibilityRole="button"
             onPress={() => retry((i) => i + 1)}
           >
-            <Label>Retry map tiles</Label>
+            <Label style={{ color: "#EAF4FF" }}>Retry map tiles</Label>
           </Pressable>
         </View>
       )}

@@ -117,7 +117,10 @@ function TerritoryCard({ territory }: { territory: GameTerritory }) {
               <Label style={{ color: c.secondary, fontSize: 12 }}>
                 {new Date(item.deadline).toLocaleString()}
               </Label>
-              <DefenseCountdown deadline={item.deadline} />
+              <DefenseCountdown
+                deadline={item.deadline}
+                label={defending ? "to defend" : "remaining"}
+              />
             </>
           )}
         </View>

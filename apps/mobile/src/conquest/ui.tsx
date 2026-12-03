@@ -310,6 +310,9 @@ export function CaptureSummary({
 }) {
   const colors = useColors();
   const { home } = useConquest();
+  const {
+    prefs: { units },
+  } = usePreferences();
   if (!receipt)
     return (
       <Label>Territory submission pending · retries when connected.</Label>
@@ -326,7 +329,7 @@ export function CaptureSummary({
     return (
       <>
         <Label style={{ color: colors.lime }}>
-          {type} captured · {formatArea(t.areaM2)}
+          {type} captured · {formatArea(t.areaM2, units)}
         </Label>
         <Label>{current?.name ?? t.name}</Label>
         {(current || !home) && (

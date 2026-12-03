@@ -278,7 +278,7 @@ export default function RunningMap({
           backgroundColor: "#07111F",
         }}
       >
-        <Label style={{ fontSize: 14 }}>N</Label>
+        <Label style={{ fontSize: 14, color: "#EAF4FF" }}>N</Label>
       </Pressable>
     </View>
   );

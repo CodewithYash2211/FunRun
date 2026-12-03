@@ -112,7 +112,10 @@ export default function TerritoryDetail() {
               {!!item.deadline && (
                 <>
                   <Label>{new Date(item.deadline).toLocaleString()}</Label>
-                  <DefenseCountdown deadline={item.deadline} />
+                  <DefenseCountdown
+                    deadline={item.deadline}
+                    label={item.mine ? "to defend" : "remaining"}
+                  />
                 </>
               )}
             </Surface>

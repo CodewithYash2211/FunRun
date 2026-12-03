@@ -25,8 +25,6 @@ import { locate, authorizedPosition } from "../../src/running/gps";
 import type { Sample } from "../../src/running/model";
 import type { TerritoryBounds } from "@funrun/shared";
 import {
-  ChallengeActions,
-  ChallengeEditor,
   TerritoryDetails,
   useViewportTerritories,
 } from "../../src/conquest/ui";
@@ -219,10 +217,14 @@ export default function Explore() {
               contentContainerStyle={{ padding: 16, gap: 8 }}
             >
               <TerritoryDetails territory={selectedTerritory} />
-              <ChallengeActions territory={selectedTerritory} />
-              <ChallengeEditor
-                key={selectedTerritory.name + selectedTerritory.targetM}
-                territory={selectedTerritory}
+              <Button
+                label="Open territory details"
+                onPress={() =>
+                  router.push({
+                    pathname: "/territory-detail",
+                    params: { id: selectedTerritory.id },
+                  })
+                }
               />
               <Button
                 label="Close territory details"

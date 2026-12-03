@@ -6,7 +6,7 @@ import Animated, {
   useAnimatedProps,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, G } from "react-native-svg";
 import { useColors } from "../appearance";
 import { useReduceMotion } from "../session";
 import { Icon, Label } from "../ui";
@@ -106,19 +106,19 @@ export function CountdownFace({
             stroke={c.line}
             strokeWidth={2.5}
           />
-          <Ring
-            cx={55}
-            cy={55}
-            r={47}
-            fill="none"
-            stroke={c.lime}
-            strokeWidth={3.5}
-            strokeLinecap="round"
-            strokeDasharray={[ringLength, ringLength]}
-            animatedProps={attrs}
-            rotation={-90}
-            origin="55,55"
-          />
+          <G transform="rotate(-90 55 55)">
+            <Ring
+              cx={55}
+              cy={55}
+              r={47}
+              fill="none"
+              stroke={c.lime}
+              strokeWidth={3.5}
+              strokeLinecap="round"
+              strokeDasharray={[ringLength, ringLength]}
+              animatedProps={attrs}
+            />
+          </G>
         </Svg>
         <Label
           accessibilityLiveRegion="polite"

@@ -108,7 +108,8 @@ export function CaptureCelebration({
       {receipt.status === "claimed" ? (
         <>
           <Label>
-            New territory captured · {formatArea(receipt.territory.areaM2)}
+            New territory captured ·{" "}
+            {formatArea(receipt.territory.areaM2, units)}
           </Label>
           <Label>{distanceLabel(distance, units)} recorded</Label>
           {receipt.territory.geometry && (

@@ -118,7 +118,7 @@ export function CommunityChallenges() {
     (r) => !r.joinedAt && r.joinable,
   );
   const upcoming = community.records.current.filter(
-    (r) => !r.joinedAt && !r.joinable,
+    (r) => !r.joinedAt && !r.joinable && Date.parse(r.startsAt) > Date.now(),
   );
   const featured = discover[0];
   const currentKey = new Set(community.records.current.map((r) => r.key));

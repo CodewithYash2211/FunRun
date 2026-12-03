@@ -23,7 +23,10 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: jest.requireActual("react-native").View,
 }));
 jest.mock("../BrandLogo", () => ({ BrandLogo: () => null }));
-jest.mock("../session", () => ({ useSession: () => ({ complete: () => {} }) }));
+jest.mock("../session", () => ({
+  useSession: () => ({ complete: () => {} }),
+  useReduceMotion: () => false,
+}));
 jest.mock("../notification-permission", () => ({
   requestNotificationPermission: jest.fn(),
 }));
@@ -65,6 +68,7 @@ const permission = (
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  foreground.mockReset();
   await Storage.clear();
   services.mockResolvedValue(true);
   foreground.mockResolvedValue(permission(true));
