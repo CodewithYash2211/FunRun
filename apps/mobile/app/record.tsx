@@ -14,7 +14,12 @@ import {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { ZoomIn, ReduceMotion } from "react-native-reanimated";
+import { useReducedMotion } from "react-native-reanimated";
+import { ProgressTrack, Segmented, Surface } from "../src/consumer";
+import {
+  CountdownFace,
+  WorkoutModes,
+} from "../src/running/WorkoutPresentation";
 import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
 
 import { useColors } from "../src/appearance";
@@ -47,7 +52,7 @@ import {
 } from "../src/running/readiness";
 import { useSocial } from "../src/social/context";
 import { CaptureCelebration } from "../src/conquest/CaptureCelebration";
-import { Field } from "../src/fitness/ui";
+import { Field, IconAction, Metric } from "../src/fitness/ui";
 import {
   collect,
   enable,
@@ -104,16 +109,18 @@ export default function RecordActivity() {
   const social = useSocial();
   const { session, loading } = useAuth();
   const { pulse, reduced } = useSession();
+  const systemReduced = useReducedMotion();
   const { prefs, ready: preferencesReady } = usePreferences();
   const focused = useIsFocused();
   const owner = session?.user.id ?? null;
-  const { saved, archive } = useLocalSearchParams<{
+  const { saved, archive, workout } = useLocalSearchParams<{
     saved?: string;
     archive?: string;
+    workout?: string;
   }>();
   const fromArchive = archive === "yes";
   const [stored, set] = useState<Activity | null>(null),
-    [mode, setMode] = useState<Mode>("Run"),
+    [mode, setMode] = useState<Mode>(workout === "Walk" ? "Walk" : "Run"),
     [backgroundChoice, setBackground] = useState<boolean>();
   const background =
     Platform.OS !== "web" && (backgroundChoice ?? prefs.background);
@@ -396,7 +403,7 @@ export default function RecordActivity() {
     <Modal
       visible={confirm}
       transparent
-      animationType="none"
+      animationType={reduced || systemReduced ? "none" : "fade"}
       onRequestClose={() => {
         if (!busy) setConfirm(false);
       }}
@@ -583,25 +590,7 @@ export default function RecordActivity() {
               padding: 28,
             }}
           >
-            <Animated.View
-              key={count}
-              entering={ZoomIn.duration(180).reduceMotion(
-                reduced ? ReduceMotion.Always : ReduceMotion.System,
-              )}
-            >
-              <Label
-                accessibilityLiveRegion="polite"
-                style={{
-                  fontFamily: "SpaceGrotesk_700Bold",
-                  color: c.lime,
-                  textAlign: "center",
-                  fontSize: 110,
-                  lineHeight: 135,
-                }}
-              >
-                {count === 0 ? "GO!" : count}
-              </Label>
-            </Animated.View>
+            <CountdownFace count={count} total={prefs.countdown} mode={mode} />
             {(count === 0 || gpsStatus.state !== "ready") && (
               <Label
                 accessibilityLiveRegion="polite"
@@ -651,17 +640,13 @@ export default function RecordActivity() {
                 {a.status === "paused" ? "Route paused" : quality}
               </Label>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => map(!showMap)}
-              style={{
-                minHeight: 48,
-                justifyContent: "center",
-                paddingHorizontal: 8,
-              }}
-            >
-              <Label>{showMap ? "Show statistics" : "Show map"}</Label>
-            </Pressable>
+            <View style={{ width: 114 }}>
+              <Segmented
+                options={["Stats", "Map"]}
+                value={showMap ? "Map" : "Stats"}
+                onChange={(value) => map(value === "Map")}
+              />
+            </View>
           </View>
           {!!error && (
             <Label accessibilityLiveRegion="polite" style={{ color: c.coral }}>
@@ -695,35 +680,43 @@ export default function RecordActivity() {
                 {(result.distance / metersPerUnit(prefs.units)).toFixed(2)}{" "}
                 <Label style={{ fontSize: 21 }}>{prefs.units}</Label>
               </Label>
-              <Label>
-                {clock(result.elapsed)} elapsed · {clock(result.moving)} moving
-              </Label>
-              <Label>
-                Avg. pace ·{" "}
-                {paceLabel(
-                  result.distance >= 25 && result.moving >= 5
-                    ? result.pace
-                    : null,
-                  prefs.units,
-                )}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                <Metric label="Moving time" value={clock(result.moving)} />
+                <Metric
+                  label="Avg. pace"
+                  value={paceLabel(
+                    result.distance >= 25 && result.moving >= 5
+                      ? result.pace
+                      : null,
+                    prefs.units,
+                  )}
+                />
+              </View>
+              <Label style={{ color: c.secondary, fontSize: 12 }}>
+                {clock(result.elapsed)} elapsed
               </Label>
               {a.goal && (
-                <Label style={{ color: c.secondary }}>
-                  Goal:{" "}
-                  {a.goal.unit === "km"
-                    ? (result.distance / metersPerUnit(prefs.units)).toFixed(2)
-                    : Math.floor(result.moving / 60)}{" "}
-                  /{" "}
-                  {a.goal.unit === "km"
-                    ? Number(
-                        (
-                          (a.goal.value * 1000) /
-                          metersPerUnit(prefs.units)
-                        ).toFixed(2),
-                      )
-                    : a.goal.value}{" "}
-                  {a.goal.unit === "km" ? prefs.units : a.goal.unit}
-                </Label>
+                <Surface>
+                  <Label style={{ color: c.secondary, fontSize: 12 }}>
+                    Goal remaining
+                  </Label>
+                  <Label>
+                    {a.goal.unit === "km"
+                      ? distanceLabel(
+                          Math.max(0, a.goal.value * 1000 - result.distance),
+                          prefs.units,
+                        )
+                      : clock(Math.max(0, a.goal.value * 60 - result.moving))}
+                  </Label>
+                  <ProgressTrack
+                    label="Activity goal progress"
+                    fraction={
+                      a.goal.unit === "km"
+                        ? result.distance / (a.goal.value * 1000)
+                        : result.moving / (a.goal.value * 60)
+                    }
+                  />
+                </Surface>
               )}
             </View>
           )}
@@ -782,7 +775,14 @@ export default function RecordActivity() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Stack.Screen options={{ gestureEnabled: !active }} />
       <Page
-        compact={summary}
+        compact
+        action={
+          <IconAction
+            icon="back"
+            label="Back"
+            onPress={() => (router.canGoBack() ? router.back() : exit())}
+          />
+        }
         eyebrow={
           a?.mode === "Walk" || (!a && mode === "Walk")
             ? "OUTDOOR WALK"
@@ -797,7 +797,7 @@ export default function RecordActivity() {
                 : "Recording"
               : summary
                 ? a?.name || "Activity summary"
-                : "Free activity"
+                : "GO"
         }
       >
         {!!error && (
@@ -807,28 +807,25 @@ export default function RecordActivity() {
         )}
         {loaded && !a && !saved && (
           <>
-            <View style={{ height: 220 }}>
+            <WorkoutModes value={mode} onChange={setMode} />
+            <View style={{ height: 190, overflow: "hidden", borderRadius: 14 }}>
               <RunningMap position={gpsStatus.position} />
             </View>
-            <View style={{ flexDirection: "row", gap: 12 }}>
-              {(["Run", "Walk"] as const).map((v) => (
-                <Button
-                  key={v}
-                  label={v}
-                  secondary={mode !== v}
-                  onPress={() => setMode(v)}
-                />
-              ))}
-            </View>
-            <Label accessibilityLiveRegion="polite">
-              {startStatus ||
-                (gpsStatus.state === "ready"
-                  ? `GPS ready · ${Math.round(gpsStatus.position?.accuracy ?? 0)} m accuracy`
-                  : gpsStatus.state === "weak"
-                    ? "Waiting for a stronger GPS signal · move outdoors"
-                    : (gpsStatus.message ?? "Getting GPS signal..."))}
-              . Location records your route on this device.
-            </Label>
+            <Surface style={{ padding: 11 }}>
+              <Label
+                accessibilityLiveRegion="polite"
+                style={{
+                  color: gpsStatus.state === "ready" ? c.lime : c.secondary,
+                }}
+              >
+                {startStatus ||
+                  (gpsStatus.state === "ready"
+                    ? `GPS ready · ${Math.round(gpsStatus.position?.accuracy ?? 0)} m accuracy`
+                    : gpsStatus.state === "weak"
+                      ? "Waiting for a stronger GPS signal · move outdoors"
+                      : (gpsStatus.message ?? "Getting GPS signal..."))}
+              </Label>
+            </Surface>
             {(gpsStatus.state === "unavailable" ||
               gpsStatus.state === "weak") && (
               <Button
@@ -874,22 +871,25 @@ export default function RecordActivity() {
                 />
               </View>
             )}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {([null, "km", "min"] as const).map((v) => (
-                <Button
-                  key={v ?? "none"}
-                  secondary={v !== unit}
-                  label={
-                    v === "km"
-                      ? "Distance"
-                      : v === "min"
-                        ? "Duration"
-                        : "No goal"
-                  }
-                  onPress={() => setUnit(v)}
-                />
-              ))}
-            </View>
+            <Segmented
+              options={["No goal", "Distance", "Duration"]}
+              value={
+                unit === "km"
+                  ? "Distance"
+                  : unit === "min"
+                    ? "Duration"
+                    : "No goal"
+              }
+              onChange={(value) =>
+                setUnit(
+                  value === "Distance"
+                    ? "km"
+                    : value === "Duration"
+                      ? "min"
+                      : null,
+                )
+              }
+            />
             {unit && (
               <TextInput
                 accessibilityLabel="Goal value"

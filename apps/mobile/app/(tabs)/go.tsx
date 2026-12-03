@@ -9,7 +9,9 @@ import { useColors } from "../../src/appearance";
 
 import { useGame } from "../../src/demo/context";
 import { distanceFor } from "../../src/demo/game";
-import RunningMap from "../../src/maps/RunningMap";
+import { Notice, Surface } from "../../src/consumer";
+import { WorkoutModes } from "../../src/running/WorkoutPresentation";
+import { tokens } from "../../src/theme";
 import { CaptureSetting, ChallengeSetup } from "../../src/conquest/ui";
 export default function Go() {
   const c = useColors();
@@ -33,18 +35,46 @@ export default function Go() {
   if (!demo)
     return (
       <Page title="GO" compact>
-        <View style={{ height: 240 }}>
-          <RunningMap />
-        </View>
-        <Label>
-          Record a run or walk anywhere outdoors. Your route and activity stay
-          on this device unless you opt into territory gameplay.
-        </Label>
-        <CaptureSetting />
+        <Surface
+          style={{
+            padding: 20,
+            borderTopWidth: 3,
+            borderTopColor: c.lime,
+            gap: 12,
+          }}
+        >
+          <Label style={{ color: c.lime, fontSize: 12 }}>
+            {mode === "Run" ? "Outdoor running" : "Outdoor walking"}
+          </Label>
+          <Label
+            style={{
+              fontFamily: tokens.font.display,
+              fontSize: 34,
+              lineHeight: 39,
+            }}
+          >
+            Make today count.
+          </Label>
+          <WorkoutModes
+            value={mode}
+            onChange={(value) => {
+              setMode(value);
+              pulse();
+            }}
+          />
+          <Button
+            label="Set up a run or walk"
+            onPress={() =>
+              router.push({ pathname: "/record", params: { workout: mode } })
+            }
+          />
+        </Surface>
         <ChallengeSetup />
-        <Button
-          label="Set up a run or walk"
-          onPress={() => router.push("/record")}
+        <CaptureSetting />
+        <Notice
+          icon="lock"
+          title="Your route stays private"
+          detail="Territory evaluation is optional."
         />
       </Page>
     );
