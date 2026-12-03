@@ -1,6 +1,6 @@
 import React from "react";
 import * as Updates from "expo-updates";
-import { Section } from "./fitness/ui";
+import { Surface } from "./consumer";
 import { Button, Label } from "./ui";
 import {
   appUpdatesEnabled,
@@ -25,7 +25,7 @@ export function AppUpdatesSettings() {
   const { status, candidate } = useAppUpdates();
   const enabled = appUpdatesEnabled();
   return (
-    <Section title="App Updates">
+    <Surface>
       {enabled ? (
         <>
           <Label>
@@ -57,6 +57,6 @@ export function AppUpdatesSettings() {
       ) : (
         <Label>App updates are unavailable in this version of FunRun.</Label>
       )}
-    </Section>
+    </Surface>
   );
 }
