@@ -154,3 +154,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Android acceptance on the existing preview APK. Expo delivered the preview update for runtime `1.0.2-native.1`, and the hosted Hermes SHA-256 matched the local export.
 - Blocked. Production approval depends on the owner's physical preview verification.
 - Planned. Validate outdoor recording and pause/resume, screen-off collection, native story sharing, appearance and preview rollback on the phone. [Task 013 report](TASK_013_PREMIUM_EXPERIENCE_REPORT.md)
+
+## Task 014 security audit
+
+- Implemented. Local hardening for authentication error messages, avatar cache invalidation, CI action pinning and a vulnerable tooling dependency. Added a disclosure policy and public-safe security overview.
+- Tested. Hosted read-only database and endpoint checks, APK signature and configuration inspection, GitHub and website verification, disposable PostGIS and Edge Function tests, and workspace regressions.
+- In progress. Private release signing migration review and staging checks for database grant tightening.
+- Blocked. The production release requires owner approval of a native signing migration and physical verification of activity preservation.
+- Planned. Validate a dedicated signer, native session protection, Auth policy and private reporting, and run the complete hosted A/B and Android acceptance passes. [Security overview](SECURITY_OVERVIEW.md)
