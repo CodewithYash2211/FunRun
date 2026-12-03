@@ -17,10 +17,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useReducedMotion } from "react-native-reanimated";
 import { Label } from "../ui";
+import { useReduceMotion } from "../session";
 
 const minimum = 1;
 const maximum = 4;
@@ -37,10 +41,11 @@ export function PhotoViewer({
   close: () => void;
 }) {
   const reduced = useReducedMotion();
+  const appReduced = useReduceMotion();
   const insets = useSafeAreaInsets();
   return (
     <Modal
-      animationType={reduced ? "none" : "fade"}
+      animationType={reduced || appReduced ? "none" : "fade"}
       onRequestClose={close}
       statusBarTranslucent
     >
@@ -48,7 +53,12 @@ export function PhotoViewer({
         <StatusBar style="light" />
         <SafeAreaView style={styles.background} accessibilityViewIsModal>
           {uri && !failed && (
-            <ZoomedPhoto key={uri} uri={uri} reload={reload} />
+            <ZoomedPhoto
+              key={uri}
+              uri={uri}
+              reload={reload}
+              reduced={reduced || appReduced}
+            />
           )}
           {!uri && !failed && (
             <ActivityIndicator
@@ -74,7 +84,15 @@ export function PhotoViewer({
   );
 }
 
-function ZoomedPhoto({ uri, reload }: { uri: string; reload: () => void }) {
+function ZoomedPhoto({
+  uri,
+  reload,
+  reduced,
+}: {
+  uri: string;
+  reload: () => void;
+  reduced: boolean;
+}) {
   const [loading, setLoading] = useState(true);
   const scale = useSharedValue(minimum);
   const pinchStart = useSharedValue(minimum);
@@ -115,10 +133,10 @@ function ZoomedPhoto({ uri, reload }: { uri: string; reload: () => void }) {
     .onEnd((_event, success) => {
       if (!success) return;
       scale.value = withTiming(scale.value > minimum ? minimum : 2.5, {
-        duration: 170,
+        duration: reduced ? 0 : 170,
       });
-      x.value = withTiming(0, { duration: 170 });
-      y.value = withTiming(0, { duration: 170 });
+      x.value = withTiming(0, { duration: reduced ? 0 : 170 });
+      y.value = withTiming(0, { duration: reduced ? 0 : 170 });
     });
   const transform = useAnimatedStyle(() => ({
     transform: [

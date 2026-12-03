@@ -13,6 +13,8 @@ import { usePreferences } from "../fitness/preferences";
 import { useConquest } from "./context";
 import { formatArea, territoryOutline } from "./geometry";
 import { DefenseCountdown } from "./ui";
+import { useSocial } from "../social/context";
+import { openAthlete } from "../social/presentation";
 
 const eventNames = {
   claimed: "Territory captured or expanded",
@@ -356,7 +358,11 @@ export function TerritoryRankings({
 
 function RankName({ entry }: { entry: GameHome["leaderboard"][number] }) {
   const c = useColors();
-  return (
+  const { social } = useSocial();
+  const authorized =
+    entry.avatarAthlete &&
+    social?.friends.some((person) => person.id === entry.avatarAthlete);
+  const name = (
     <Label
       numberOfLines={2}
       style={{
@@ -368,5 +374,17 @@ function RankName({ entry }: { entry: GameHome["leaderboard"][number] }) {
       {entry.name}
       {entry.mine ? " (you)" : ""}
     </Label>
+  );
+  return authorized ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`View ${entry.name}'s profile`}
+      onPress={() => openAthlete(entry.avatarAthlete!)}
+      style={{ minHeight: 44, justifyContent: "center" }}
+    >
+      {name}
+    </Pressable>
+  ) : (
+    name
   );
 }
