@@ -146,3 +146,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Tested. Workspace TypeScript, lint, 78 tests, Chrome fixtures and local Gradle assembly passed. The APK passed signature and embedded configuration checks. Hosted preview delivery and rollback passed against Expo's update endpoint. Production returned no update.
 - Tested on-device. The owner installed preview A and B without ADB, verified restart protection during active and paused recording, saved the test walk, and rolled back to **preview · Bundled with app**. The saved walk still appeared and opened after rollback.
 - Released. The signed production v1.0.2 base APK is the GitHub release asset. [Task 012B report and publishing commands](TASK_012B_OTA_REPORT.md)
+
+## Task 013 premium consumer experience
+
+- Implemented. Shared consumer controls and dock motion, Arena and Crew redesigns, You analytics and badges, grouped Settings, GO and recorder presentation, activity completion, and six original Story Studio designs.
+- Tested. Workspace TypeScript, affected-file lint, API build, 76 mobile and six API regressions, and an isolated Chrome walkthrough passed. Visual QA includes 36 app screenshots and seven verified 1080 × 1920 story exports.
+- In progress. Android acceptance on the existing preview APK. Expo delivered the preview update for runtime `1.0.2-native.1`, and the hosted Hermes SHA-256 matched the local export.
+- Blocked. Production approval depends on the owner's physical preview verification.
+- Planned. Validate outdoor recording and pause/resume, screen-off collection, native story sharing, appearance and preview rollback on the phone. [Task 013 report](TASK_013_PREMIUM_EXPERIENCE_REPORT.md)
