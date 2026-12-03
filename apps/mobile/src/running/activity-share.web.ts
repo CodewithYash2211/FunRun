@@ -1,9 +1,41 @@
 import type { View } from "react-native";
+import { Asset } from "expo-asset";
+import { storyFonts } from "./story-fonts";
+
+let embeddedFonts: Promise<string> | undefined;
+
+function readDataUrl(file: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(Error("Could not prepare the story fonts."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadEmbeddedFonts() {
+  return (embeddedFonts ??= Promise.all(
+    Object.entries(storyFonts).map(async ([family, module]) => {
+      const response = await fetch(Asset.fromModule(module).uri);
+      if (!response.ok) throw Error("Could not load the story fonts.");
+      const data = await readDataUrl(await response.blob());
+      return `@font-face { font-family: '${family}'; src: url('${data}') format('truetype'); }`;
+    }),
+  )
+    .then((rules) => rules.join("\n"))
+    .catch((error) => {
+      embeddedFonts = undefined;
+      throw error;
+    }));
+}
 
 export async function shareCard(view: View) {
   const svg = (view as unknown as HTMLElement).querySelector("svg");
   if (!svg) throw Error("The story is still loading.");
   const image = svg.cloneNode(true) as SVGSVGElement;
+  const fonts = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  fonts.textContent = await loadEmbeddedFonts();
+  image.prepend(fonts);
   image.setAttribute("width", "1080");
   image.setAttribute("height", "1920");
   const source = URL.createObjectURL(

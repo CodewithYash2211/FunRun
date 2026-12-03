@@ -2,36 +2,30 @@ import React, { useMemo, useRef, useState } from "react";
 import { Platform, Switch, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFonts } from "expo-font";
 import * as Picker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { useColors } from "../src/appearance";
-import { Notice, Row, SectionTitle, Segmented, Surface } from "../src/consumer";
+import { Notice, Row, Segmented, Surface } from "../src/consumer";
 import { useConquest } from "../src/conquest/context";
 import { usePreferences } from "../src/fitness/preferences";
 import { activityMilestones } from "../src/fitness/model";
 import { CompactAction, Field, IconAction } from "../src/fitness/ui";
 import { useFitness } from "../src/fitness/use-fitness";
 import { shareCard } from "../src/running/activity-share";
-import { statistics } from "../src/running/model";
+import { drawableRouteLines, statistics } from "../src/running/model";
 import { StoryCanvas } from "../src/running/StoryCanvas";
+import { storyFonts } from "../src/running/story-fonts";
 import {
-  availableStoryTemplates,
   newStoryOptions,
-  storyRoutePaths,
+  storyTemplates,
   type StoryOptions,
   type StoryStat,
   type StoryTemplate,
 } from "../src/running/story-layout";
 import { Button, Label, Page } from "../src/ui";
 
-const tools = [
-  "Templates",
-  "Photo",
-  "Text",
-  "Stats",
-  "Filters",
-  "Stickers",
-] as const;
+const tools = ["Photo", "Text", "Stats", "Route"] as const;
 const statLabels: Record<StoryStat, string> = {
   distance: "Distance",
   moving: "Moving time",
@@ -67,8 +61,9 @@ export default function StoryStudio() {
     [activity, archive, facts],
   );
   const receipt = activity ? game.receipt(activity) : undefined;
-  const [template, choose] = useState<StoryTemplate>("Street Running");
-  const [tool, open] = useState<(typeof tools)[number]>("Templates");
+  const [fontsReady, fontError] = useFonts(storyFonts);
+  const [template, choose] = useState<StoryTemplate>("Morning Diary");
+  const [tool, open] = useState<(typeof tools)[number]>("Photo");
   const [draft, edit] = useState<{
     owner: string | null;
     id?: string;
@@ -81,23 +76,17 @@ export default function StoryStudio() {
         : newStoryOptions(),
     [draft, id, owner],
   );
+  const [readyPhoto, setReadyPhoto] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [message, msg] = useState("");
   const working = useRef(false);
   const canvas = useRef<View>(null);
-  const templates = availableStoryTemplates(receipt, badge);
-  const activeTemplate = templates.includes(template) ? template : templates[0];
-  const supportsPhoto =
-    activeTemplate === "Street Running" ||
-    activeTemplate === "Morning Miles" ||
-    activeTemplate === "Editorial";
-  const routeAvailable = useMemo(
-    () =>
-      !!result &&
-      !!storyRoutePaths(result.lines, true, { x: 0, y: 0, width: 1, height: 1 })
-        .length,
-    [result],
-  );
+  const routeAvailable =
+    !!result && drawableRouteLines(result.lines).length > 0;
+  const cropPositions =
+    options.photoCrop === "Horizontal"
+      ? (["Left", "Center", "Right"] as const)
+      : (["Top", "Center", "Bottom"] as const);
   const set = (values: Partial<StoryOptions>) =>
     edit({ owner, id, options: { ...options, ...values } });
   const setStat = (stat: StoryStat, on: boolean) =>
@@ -132,7 +121,7 @@ export default function StoryStudio() {
         (asset.type && asset.type !== "image")
       )
         throw Error("Choose a supported still photo.");
-      const ratio = Math.min(1, 1920 / Math.max(asset.width, asset.height));
+      const ratio = Math.min(1, 2400 / Math.max(asset.width, asset.height));
       const image = await ImageManipulator.manipulate(asset.uri)
         .resize({
           width: Math.max(1, Math.round(asset.width * ratio)),
@@ -141,7 +130,7 @@ export default function StoryStudio() {
         .renderAsync();
       const file = await image.saveAsync({
         format: SaveFormat.JPEG,
-        compress: 0.89,
+        compress: 0.92,
         base64: Platform.OS === "web",
       });
       if (Platform.OS === "web" && !file.base64)
@@ -151,9 +140,12 @@ export default function StoryStudio() {
           Platform.OS === "web"
             ? "data:image/jpeg;base64," + file.base64
             : file.uri,
+        photoAnchor: "Center",
+        photoCrop:
+          asset.width / asset.height > 9 / 16 ? "Horizontal" : "Vertical",
       });
     });
-  const renderToggle = (stat: StoryStat) => (
+  const toggle = (stat: StoryStat) => (
     <Row
       key={stat}
       title={statLabels[stat]}
@@ -180,201 +172,156 @@ export default function StoryStudio() {
       >
         {activity && result ? (
           <>
-            <View
-              style={{
-                alignSelf: "center",
-                width: "100%",
-                maxWidth: 310,
-                borderRadius: 12,
-                overflow: "hidden",
-                borderColor: c.line,
-                borderWidth: 1,
-              }}
-            >
-              <StoryCanvas
-                ref={canvas}
-                template={activeTemplate}
-                options={options}
-                mode={activity.mode}
-                started={activity.started}
-                result={result}
-                units={units}
-                receipt={receipt}
-                badge={badge}
+            <Button
+              label={options.photo ? "Replace photo" : "Choose photo"}
+              onPress={pickPhoto}
+              disabled={busy}
+              secondary={!!options.photo}
+            />
+            <Segmented
+              options={storyTemplates}
+              value={template}
+              onChange={choose}
+            />
+            {!options.photo ? (
+              <Notice
+                icon="photo"
+                title="Start with a photo from your activity"
+                detail="Choose a portrait photo for a full-screen story."
               />
-            </View>
-            <Segmented options={tools} value={tool} onChange={open} />
-            {tool === "Templates" && (
-              <Surface>
-                <SectionTitle title="Templates" />
-                {templates.map((name) => (
-                  <Row
-                    key={name}
-                    title={name}
-                    value={name === activeTemplate ? "Selected" : undefined}
-                    onPress={() => choose(name)}
+            ) : fontError ? (
+              <Notice
+                title="Story fonts unavailable"
+                detail="Reopen Story Studio to try again."
+              />
+            ) : !fontsReady ? (
+              <Notice title="Loading story fonts" />
+            ) : (
+              <>
+                <View
+                  style={{
+                    alignSelf: "center",
+                    width: "100%",
+                    maxWidth: 310,
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    borderColor: c.line,
+                    borderWidth: 1,
+                  }}
+                >
+                  <StoryCanvas
+                    ref={canvas}
+                    template={template}
+                    options={options}
+                    mode={activity.mode}
+                    started={activity.started}
+                    result={result}
+                    units={units}
+                    receipt={receipt}
+                    badge={badge}
+                    onPhotoLoad={() => setReadyPhoto(options.photo)}
                   />
-                ))}
-              </Surface>
-            )}
-            {tool === "Photo" && (
-              <Surface>
-                {supportsPhoto ? (
-                  <>
-                    <Button
-                      label={options.photo ? "Replace photo" : "Choose photo"}
-                      onPress={pickPhoto}
-                      loading={busy}
-                      secondary
+                </View>
+                <Button
+                  label={
+                    Platform.OS === "web"
+                      ? "Save story PNG"
+                      : "Share story image"
+                  }
+                  loading={busy}
+                  disabled={readyPhoto !== options.photo}
+                  onPress={() =>
+                    void perform(async () => {
+                      if (!canvas.current || readyPhoto !== options.photo)
+                        throw Error("The photo is still loading.");
+                      await shareCard(canvas.current);
+                    })
+                  }
+                />
+                <Segmented options={tools} value={tool} onChange={open} />
+                {tool === "Photo" && (
+                  <Surface>
+                    <Label>Crop position</Label>
+                    <Segmented
+                      options={cropPositions}
+                      value={options.photoAnchor}
+                      onChange={(photoAnchor) => set({ photoAnchor })}
                     />
-                    {!!options.photo && (
+                    <Label>Photo treatment</Label>
+                    <Segmented
+                      options={["Natural", "Warm", "Monochrome"]}
+                      value={options.filter}
+                      onChange={(filter) => set({ filter })}
+                    />
+                    <CompactAction
+                      label="Remove photo"
+                      onPress={() => set({ photo: undefined })}
+                    />
+                  </Surface>
+                )}
+                {tool === "Text" && (
+                  <Surface>
+                    <Field
+                      accessibilityLabel="Personal caption"
+                      placeholder="Personal caption"
+                      value={options.caption}
+                      maxLength={50}
+                      onChangeText={(caption) => set({ caption })}
+                    />
+                    <Label>Text color</Label>
+                    <Segmented
+                      options={["White", "Black"]}
+                      value={options.ink}
+                      onChange={(ink) => set({ ink })}
+                    />
+                    <Label>Metric position</Label>
+                    <Segmented
+                      options={["Higher", "Default", "Lower"]}
+                      value={options.placement}
+                      onChange={(placement) => set({ placement })}
+                    />
+                  </Surface>
+                )}
+                {tool === "Stats" && (
+                  <Surface>
+                    {toggle("distance")}
+                    {toggle("moving")}
+                    {result.pace !== null && toggle("pace")}
+                    {result.gain !== null && toggle("elevation")}
+                    {toggle("date")}
+                    {receipt?.status === "claimed" && toggle("territory")}
+                    {badge?.date !== undefined && toggle("achievement")}
+                  </Surface>
+                )}
+                {tool === "Route" && (
+                  <Surface>
+                    {routeAvailable ? (
                       <>
-                        <CompactAction
-                          label="Remove photo"
-                          onPress={() => set({ photo: undefined })}
-                        />
-                        <Label>Photo framing</Label>
-                        <Segmented
-                          options={["Fit", "Fill"]}
-                          value={options.photoSize}
-                          onChange={(photoSize) => set({ photoSize })}
-                        />
-                        <Segmented
-                          options={["Top", "Center", "Bottom"]}
-                          value={options.photoAnchor}
-                          onChange={(photoAnchor) => set({ photoAnchor })}
-                        />
+                        {toggle("route")}
+                        <Label style={{ color: c.secondary, fontSize: 12 }}>
+                          Exact routes may reveal private locations.
+                        </Label>
                       </>
+                    ) : (
+                      <Label>
+                        No measured route to display for this activity.
+                      </Label>
                     )}
-                  </>
-                ) : (
-                  <Label>
-                    Choose Street Running, Morning Miles, or Editorial to add a
-                    photo.
-                  </Label>
+                  </Surface>
                 )}
-              </Surface>
-            )}
-            {tool === "Text" && (
-              <Surface>
-                <Field
-                  accessibilityLabel="Personal caption"
-                  placeholder="Personal caption"
-                  value={options.caption}
-                  maxLength={50}
-                  onChangeText={(caption) => set({ caption })}
+                <CompactAction
+                  secondary
+                  label="Reset composition"
+                  onPress={() => {
+                    choose("Morning Diary");
+                    edit({ owner, id, options: newStoryOptions() });
+                  }}
                 />
-                <Label>Type style</Label>
-                <Segmented
-                  options={["Template", "Athletic", "Editorial"]}
-                  value={options.type}
-                  onChange={(type) => set({ type })}
-                />
-                <Label>Metric alignment</Label>
-                <Segmented
-                  options={["Template", "Left", "Center"]}
-                  value={options.alignment}
-                  onChange={(alignment) => set({ alignment })}
-                />
-                <Label>Metric color</Label>
-                <Segmented
-                  options={["Template", "White", "Navy"]}
-                  value={options.ink}
-                  onChange={(ink) => set({ ink })}
-                />
-              </Surface>
-            )}
-            {tool === "Stats" && (
-              <Surface>
-                {(["distance", "moving", "pace", "elevation", "date"] as const)
-                  .filter(
-                    (stat) => stat !== "elevation" || result.gain !== null,
-                  )
-                  .filter((stat) => stat !== "pace" || result.pace !== null)
-                  .map(renderToggle)}
-                <Label>Distance size</Label>
-                <Segmented
-                  options={["Full", "Compact"]}
-                  value={options.size}
-                  onChange={(size) => set({ size })}
-                />
-                <Label>Distance position</Label>
-                <Segmented
-                  options={["Higher", "Original", "Lower"]}
-                  value={options.placement}
-                  onChange={(placement) => set({ placement })}
-                />
-              </Surface>
-            )}
-            {tool === "Filters" && (
-              <Surface>
-                {options.photo && supportsPhoto ? (
-                  <Segmented
-                    options={["Original", "Warm", "Cool"]}
-                    value={options.filter}
-                    onChange={(filter) => set({ filter })}
-                  />
-                ) : (
-                  <Label>Add a photo to apply a filter.</Label>
-                )}
-              </Surface>
-            )}
-            {tool === "Stickers" && (
-              <Surface>
-                {routeAvailable ? (
-                  <>
-                    {renderToggle("route")}
-                    <Label style={{ color: c.secondary, fontSize: 12 }}>
-                      Exact route geometry may reveal private locations.
-                    </Label>
-                  </>
-                ) : (
-                  <Label>No drawable GPS route for this activity.</Label>
-                )}
-                {options.show.route && (
-                  <>
-                    <Label>Route position</Label>
-                    <Segmented
-                      options={["Center", "Lower"]}
-                      value={options.routePlacement}
-                      onChange={(routePlacement) => set({ routePlacement })}
-                    />
-                    <Label>Route size</Label>
-                    <Segmented
-                      options={["Full", "Compact"]}
-                      value={options.routeSize}
-                      onChange={(routeSize) => set({ routeSize })}
-                    />
-                  </>
-                )}
-                {receipt?.status === "claimed" && renderToggle("territory")}
-                {badge?.date !== undefined && renderToggle("achievement")}
-              </Surface>
+              </>
             )}
             {!!message && (
               <Label accessibilityLiveRegion="polite">{message}</Label>
             )}
-            <Button
-              label={
-                Platform.OS === "web" ? "Save story PNG" : "Share story image"
-              }
-              loading={busy}
-              onPress={() =>
-                void perform(async () => {
-                  if (!canvas.current)
-                    throw Error("The story is still loading.");
-                  await shareCard(canvas.current);
-                })
-              }
-            />
-            <CompactAction
-              secondary
-              label="Reset composition"
-              onPress={() => {
-                choose("Street Running");
-                edit({ owner, id, options: newStoryOptions() });
-              }}
-            />
           </>
         ) : (
           <Notice
