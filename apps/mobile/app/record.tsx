@@ -29,6 +29,7 @@ import {
   type TerritoryOverlay,
 } from "../src/conquest/geometry";
 import { change, draft, history, writeSaved } from "../src/running/storage";
+import { holdActivityAction } from "../src/running/restart-guard";
 import { useAuth } from "../src/auth";
 import { useSession } from "../src/session";
 import { usePreferences } from "../src/fitness/preferences";
@@ -241,6 +242,11 @@ export default function RecordActivity() {
   }, [a?.id, a?.status]);
   const perform = async (action: () => Promise<void>) => {
     if (lock.current) return;
+    const release = holdActivityAction();
+    if (!release) {
+      setError("FunRun is preparing an app update. Try again shortly.");
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError("");
@@ -251,6 +257,7 @@ export default function RecordActivity() {
         e instanceof Error ? e.message : "Activity action failed. Try again.",
       );
     } finally {
+      release();
       lock.current = false;
       setBusy(false);
     }

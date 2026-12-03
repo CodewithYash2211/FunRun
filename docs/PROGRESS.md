@@ -133,3 +133,16 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Separate outdoor screen-off pause/resume and native story-image export checks.
 - Blocked. No publication blockers after owner field confirmation.
 - Planned. Track the remaining field cases separately from the v1.0.1 release.
+
+## Task 012A location onboarding hotfix
+
+- Implemented. Allow location completes per-account onboarding and opens Home after foreground permission is granted, including approximate permission. Disabled location services and permanently denied permission offer a settings action. Skipping location still offers notification preferences.
+- Tested. All 38 focused mobile tests, workspace TypeScript and lint for the changed files passed. A Chrome walkthrough with an isolated signup and 8-digit OTP fixture verified profile setup, permission granted without a GPS fix, direct navigation to Home and restoration after reload. Recording regressions covered the 20 m start threshold and pause/resume.
+- Planned. Repeat first-run permission onboarding with a fresh account on Android. [Task 012A report](TASK_012A_LOCATION_ONBOARDING_REPORT.md)
+
+## Task 012B OTA infrastructure
+
+- Implemented. Linked the FunRun Expo project, added preview and production channels, and built the signed v1.0.2 ARM64 base. Settings checks for and applies updates. An on-device activity draft or recording action blocks an update-triggered restart.
+- Tested. Workspace TypeScript, lint, 78 tests, Chrome fixtures and local Gradle assembly passed. The APK passed signature and embedded configuration checks. Hosted preview delivery and rollback passed against Expo's update endpoint. Production returned no update.
+- Tested on-device. The owner installed preview A and B without ADB, verified restart protection during active and paused recording, saved the test walk, and rolled back to **preview · Bundled with app**. The saved walk still appeared and opened after rollback.
+- Released. The signed production v1.0.2 base APK is the GitHub release asset. [Task 012B report and publishing commands](TASK_012B_OTA_REPORT.md)

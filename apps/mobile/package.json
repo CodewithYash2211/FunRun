@@ -38,6 +38,7 @@
     "expo-status-bar": "~55.0.6",
     "expo-system-ui": "~55.0.22",
     "expo-task-manager": "~55.0.20",
+    "expo-updates": "~55.0.33",
     "mapbox-gl": "^3.36.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",

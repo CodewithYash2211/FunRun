@@ -4,7 +4,7 @@
 
 FunRun records outdoor runs and walks, builds personal fitness analytics from saved activity, and offers optional real-world territory competition. Free recording and local history are available to guests and work without a connection.
 
-[Download FunRun v1.0.1 for Android](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.1/FunRun.apk) · [Release notes](https://github.com/CodewithYash2211/FunRun/releases/tag/v1.0.1)
+[Download the latest FunRun for Android](https://github.com/CodewithYash2211/FunRun/releases/latest/download/FunRun.apk) · [Release notes](https://github.com/CodewithYash2211/FunRun/releases/latest)
 
 ## Screenshots
 
@@ -29,19 +29,25 @@ The Android app supports a start countdown, GPS route recording with pause and r
 
 v1.0.1 keeps GPS readiness current through setup and countdown. Pause and Resume use separate measured recording windows, so movement during a pause contributes zero distance, moving time or territory progress. The live **Avg. pace** display waits until enough movement has been measured.
 
+v1.0.2 opens Home once you grant foreground location permission during onboarding, including approximate location. Run and Walk still require a fresh GPS fix within 20 metres.
+
 The Appearance setting offers Dark, Light and System. Dark remains the default. The Home avatar opens You. Tap an authorized photo on a profile to open the full-size viewer. Eligible email/password accounts can permanently delete their account in You → Settings → Account & Security.
+
+## App updates
+
+Install the v1.0.2 APK once to enable over-the-air app updates. FunRun checks at startup and periodically when returning to the foreground. Open **You → Settings → App Updates** to check manually and choose **Install and restart**. Finish and save or discard an activity before applying an update. FunRun blocks update-triggered restarts during active or paused recording.
 
 ## Install on Android
 
 The standalone APK supports ARM64 Android devices. It includes its JavaScript bundle and runs without Metro or a computer.
 
-1. On your phone, download [FunRun.apk](https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.1/FunRun.apk).
-2. Open the APK. If Android asks, allow APK installation for the browser or file manager you used, then tap **Install**.
+1. On your phone, download [FunRun.apk](https://github.com/CodewithYash2211/FunRun/releases/latest/download/FunRun.apk).
+2. Open the APK. If Android asks, allow APK installation for the browser or file manager you used, then tap **Install** or **Update**. Install over the existing app to retain your local activities.
 3. Open FunRun. Sign in for hosted challenges, friends and territory play, or continue as a guest to record an activity. Grant location access when starting a run or walk. Screen-off recording uses the app's Android background location controls.
 
 With an authorized phone connected over USB, you can install the downloaded file from its folder with `adb install -r FunRun.apk`. This also updates a compatible existing FunRun installation in place.
 
-APK SHA-256 `e45ac30f9f6d4eaf08cef66794bd65f8fe1445cf987722a38703e679f4738a41`
+v1.0.2 APK SHA-256 `3c3dbc59d4beec25bde3c7ec6612061c8ec189e7f87e5a50398d9ea5bf730407`
 
 ## Run locally
 
@@ -67,5 +73,7 @@ Apply the database migrations in order to a new Supabase project. The hosted Fun
 [Task 011 verification](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records the physical Android cold launch, hosted challenge and account checks, 47 mobile tests, TypeScript, lint and PostGIS checks.
 
 For v1.0.1, the owner confirmed outdoor recording startup and pause/resume on Android. The hotfix also passed 42 focused mobile tests, TypeScript, lint, PostGIS and browser checks. Separate outdoor checks for screen-off pause/resume and native story-image export are pending.
+
+For v1.0.2, the owner installed two preview OTA updates on Android, verified active and paused restart protection, and confirmed that the saved test walk still opened after rollback. See the [location onboarding report](docs/TASK_012A_LOCATION_ONBOARDING_REPORT.md) and the [OTA verification and publishing guide](docs/TASK_012B_OTA_REPORT.md).
 
 [Product direction and territory rules](docs/PRODUCT_DIRECTION_V3.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md)

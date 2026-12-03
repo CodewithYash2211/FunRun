@@ -1,0 +1,15 @@
+{
+  "build": {
+    "preview": {
+      "channel": "preview",
+      "environment": "preview",
+      "distribution": "internal",
+      "env": { "FUNRUN_UPDATE_CHANNEL": "preview" }
+    },
+    "production": {
+      "channel": "production",
+      "environment": "production",
+      "env": { "FUNRUN_UPDATE_CHANNEL": "production" }
+    }
+  }
+}

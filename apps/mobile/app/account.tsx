@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +10,18 @@ import { useColors } from "../src/appearance";
 import Storage from "@react-native-async-storage/async-storage";
 import { requestNotificationPermission } from "../src/notification-permission";
 import { useSession } from "../src/session";
-import { locate } from "../src/running/gps";
+import {
+  openOnboardingLocationSettings,
+  requestOnboardingLocation,
+  type LocationSettings,
+} from "../src/onboarding-location";
+
+const locationSettingsMessages: Record<LocationSettings, string> = {
+  "services-disabled":
+    "Location services are off. Turn them on in Settings, then try again.",
+  "settings-required":
+    "Allow location for FunRun in system settings, or skip for now.",
+};
 
 export default function Account() {
   const c = useColors();
@@ -27,12 +38,15 @@ export default function Account() {
   const [message, msg] = useState(""),
     [busy, setBusy] = useState(false),
     [consent, setConsent] = useState<"location" | "notifications" | null>(null);
+  const actionPending = useRef(false);
+  const [locationSettings, setLocationSettings] = useState<LocationSettings>();
   const id = session?.user.id;
   const consentKey = id ? permissionKey(id) : null;
   const [showPassword, setShowPassword] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   useEffect(() => {
     setConsent(null);
+    setLocationSettings(undefined);
     setName("");
     if (id) {
       setPassword("");
@@ -80,7 +94,8 @@ export default function Account() {
     };
   }, [id]);
   const run = async (action: () => Promise<void>) => {
-    if (busy) return;
+    if (actionPending.current) return;
+    actionPending.current = true;
     setBusy(true);
     msg("");
     try {
@@ -90,6 +105,7 @@ export default function Account() {
         "Could not complete that action. Check your connection and try again.",
       );
     } finally {
+      actionPending.current = false;
       setBusy(false);
     }
   };
@@ -176,10 +192,35 @@ export default function Account() {
   };
   const back = () => router.replace("/(tabs)");
   const completeConsent = async (notifications: string) => {
-    if (id) await finishOnboarding(id, notifications);
+    if (!id) return;
+    await finishOnboarding(id, notifications);
     complete();
     setConsent(null);
     back();
+  };
+  const allowLocation = async () => {
+    setLocationSettings(undefined);
+    const result = await requestOnboardingLocation();
+    switch (result) {
+      case "granted":
+        await completeConsent("later");
+        break;
+      case "services-disabled":
+      case "settings-required":
+        setLocationSettings(result);
+        break;
+      case "browser-denied":
+        msg(
+          "Location is blocked. Allow it in your browser's site settings, or skip for now.",
+        );
+        break;
+      case "denied":
+        msg("Location permission was declined. Try again or skip for now.");
+        break;
+      case "unavailable":
+        msg("Could not check location permission. Try again or skip for now.");
+        break;
+    }
   };
   const input = {
     color: c.ice,
@@ -187,6 +228,11 @@ export default function Account() {
     borderColor: c.line,
     padding: 12,
   };
+  const detail =
+    message ||
+    (consent === "location" && locationSettings
+      ? locationSettingsMessages[locationSettings]
+      : "");
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Page
@@ -219,24 +265,30 @@ export default function Account() {
             <Button
               label="Allow location"
               loading={busy}
-              onPress={() =>
-                void run(async () => {
-                  try {
-                    await locate();
-                    setConsent("notifications");
-                  } catch {
-                    msg(
-                      "Location unavailable. Check permissions or skip for now.",
-                    );
-                  }
-                })
-              }
+              onPress={() => void run(allowLocation)}
             />
+            {locationSettings && (
+              <Button
+                label="Open Settings"
+                secondary
+                disabled={busy}
+                onPress={() =>
+                  void run(async () => {
+                    try {
+                      await openOnboardingLocationSettings(locationSettings);
+                    } catch {
+                      msg("Open your device settings to manage location.");
+                    }
+                  })
+                }
+              />
+            )}
             <Button
               label="Skip location"
               secondary
               disabled={busy}
               onPress={() => {
+                if (actionPending.current) return;
                 msg("");
                 setConsent("notifications");
               }}
@@ -396,17 +448,16 @@ export default function Account() {
             </View>
           </>
         )}
-        {!!message && <Label accessibilityLiveRegion="polite">{message}</Label>}
-        {gate === "open" ? (
+        {!!detail && <Label accessibilityLiveRegion="polite">{detail}</Label>}
+        {gate === "open" && !consent && !busy && (
           <Button secondary label="Continue to FunRun" onPress={back} />
-        ) : (
-          !id && (
-            <Button
-              secondary
-              label="Back to welcome"
-              onPress={() => router.replace("/welcome")}
-            />
-          )
+        )}
+        {gate !== "open" && !id && (
+          <Button
+            secondary
+            label="Back to welcome"
+            onPress={() => router.replace("/welcome")}
+          />
         )}
       </Page>
     </SafeAreaView>

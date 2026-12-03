@@ -21,6 +21,7 @@ import { Field, Section, Tabs } from "../src/fitness/ui";
 import { useFitness } from "../src/fitness/use-fitness";
 import { mapStyles, type MapStyle } from "../src/maps/styles";
 import { requestDeletion } from "../src/deletion";
+import { AppUpdatesSettings } from "../src/AppUpdatesSettings";
 
 function Toggle({
   label,
@@ -356,6 +357,7 @@ export default function Settings() {
           />
           <Label>Statistics export contains dates and activity totals.</Label>
         </Section>
+        <AppUpdatesSettings />
         <Section title="About FunRun">
           <Label>Run Anywhere. Claim Your Ground. Defend What's Yours.</Label>
           <Label>Version {Constants.expoConfig?.version ?? "0.1.0"}</Label>

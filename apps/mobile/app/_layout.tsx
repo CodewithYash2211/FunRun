@@ -19,6 +19,7 @@ import { ConquestProvider } from "../src/conquest/context";
 import { PreferencesProvider } from "../src/fitness/preferences";
 import { SocialProvider } from "../src/social/context";
 import { pendingDeletion } from "../src/deletion";
+import { useAppUpdateChecks } from "../src/app-updates";
 
 function ResumeDeletionOnLaunch() {
   const key = useRootNavigationState()?.key;
@@ -57,6 +58,7 @@ export default function Root() {
   );
 }
 function AppShell() {
+  useAppUpdateChecks();
   const colors = useColors();
   const [loaded, error] = useFonts({
     SpaceGrotesk_700Bold,
