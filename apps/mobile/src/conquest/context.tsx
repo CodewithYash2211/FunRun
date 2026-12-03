@@ -45,6 +45,30 @@ function useConquestState() {
   }>();
   const [cached, setCached] = useState<Record<string, GameplayReceipt>>({});
   const [revision, revise] = useState(0);
+  const [visible, setVisible] = useState<{
+    actor: string;
+    items: Record<string, GameTerritory>;
+  }>();
+  const rememberTerritories = useCallback(
+    (items: GameTerritory[]) => {
+      if (!actor || !items.length) return;
+      setVisible((previous) => {
+        const byId = previous?.actor === actor ? previous.items : {};
+        return {
+          actor,
+          items: Object.fromEntries(
+            [
+              ...Object.entries(byId),
+              ...items
+                .filter((item) => item.geometry)
+                .map((item) => [item.id, item] as const),
+            ].slice(-150),
+          ),
+        };
+      });
+    },
+    [actor],
+  );
   const activeActor = useRef(actor);
   activeActor.current = actor;
   const inFlight = useRef(new Map<string, Promise<void>>());
@@ -184,6 +208,8 @@ function useConquestState() {
     actor,
     token,
     revision,
+    visibleTerritories: visible?.actor === actor ? visible?.items : undefined,
+    rememberTerritories,
     refresh,
     submit,
     home: snapshot?.actor === actor ? snapshot?.home : undefined,

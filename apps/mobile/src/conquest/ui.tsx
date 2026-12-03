@@ -12,18 +12,19 @@ import { Button, Label, useUiStyles } from "../ui";
 import { useColors } from "../appearance";
 import { useConquest } from "./context";
 import { territoryApi } from "./api";
+import { usePreferences } from "../fitness/preferences";
 import { formatArea, formatDistance } from "./geometry";
 
 export function useViewportTerritories(bounds: TerritoryBounds | undefined) {
-  const { token, revision } = useConquest();
-  const [items, set] = useState<GameTerritory[]>([]);
+  const { actor, token, revision, rememberTerritories } = useConquest();
+  const [result, set] = useState<{ actor: string; items: GameTerritory[] }>();
   const [error, setError] = useState(false);
   const needsZoom =
     !!bounds && (bounds[2] - bounds[0] > 5 || bounds[3] - bounds[1] > 5);
   useEffect(() => {
     setError(false);
-    if (!token || !bounds || needsZoom) {
-      set([]);
+    if (!actor || !token || !bounds || needsZoom) {
+      set(undefined);
       return;
     }
     let live = true;
@@ -31,11 +32,14 @@ export function useViewportTerritories(bounds: TerritoryBounds | undefined) {
       void territoryApi
         .viewport(token, bounds)
         .then((result) => {
-          if (live) set(result);
+          if (live) {
+            set({ actor, items: result });
+            rememberTerritories(result);
+          }
         })
         .catch(() => {
           if (live) {
-            set([]);
+            set(undefined);
             setError(true);
           }
         });
@@ -44,8 +48,12 @@ export function useViewportTerritories(bounds: TerritoryBounds | undefined) {
       live = false;
       clearTimeout(timeout);
     };
-  }, [bounds, needsZoom, token, revision]);
-  return { items: token ? items : [], error, needsZoom: !!token && needsZoom };
+  }, [actor, bounds, needsZoom, token, revision, rememberTerritories]);
+  return {
+    items: token && result?.actor === actor ? (result?.items ?? []) : [],
+    error,
+    needsZoom: !!token && needsZoom,
+  };
 }
 
 export function CaptureSetting() {
@@ -163,13 +171,16 @@ export function ChallengeActions({ territory }: { territory: GameTerritory }) {
 
 export function TerritoryDetails({ territory }: { territory: GameTerritory }) {
   const styles = useUiStyles();
+  const {
+    prefs: { units },
+  } = usePreferences();
   const { mine, state, name, ownerName, areaM2, targetM, defenseM, deadline } =
     territory;
   return (
     <>
       <Label style={styles.subheading}>{name}</Label>
       <Label>
-        {mine ? "Owned by you" : ownerName} · {formatArea(areaM2)}
+        {mine ? "Owned by you" : ownerName} · {formatArea(areaM2, units)}
       </Label>
       <Label>
         {state === "contested"
@@ -194,7 +205,13 @@ export function TerritoryDetails({ territory }: { territory: GameTerritory }) {
   );
 }
 
-function DefenseCountdown({ deadline }: { deadline: string }) {
+export function DefenseCountdown({
+  deadline,
+  label = "to defend",
+}: {
+  deadline: string;
+  label?: string;
+}) {
   const colors = useColors();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -205,8 +222,8 @@ function DefenseCountdown({ deadline }: { deadline: string }) {
   return (
     <Label style={{ color: colors.violet }}>
       {minutes
-        ? `${Math.floor(minutes / 60)}h ${minutes % 60}m to defend`
-        : "Defense window ended · awaiting server update"}
+        ? `${Math.floor(minutes / 60)}h ${minutes % 60}m ${label}`
+        : "Time expired · awaiting server update"}
     </Label>
   );
 }

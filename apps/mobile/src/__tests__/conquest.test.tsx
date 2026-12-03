@@ -107,3 +107,29 @@ test("inside preview excludes holes, outside distance and disconnected pause end
   expect(insidePreview([[a, b]], territory)).toBeCloseTo(meters(a, b) / 2, 4);
   expect(insidePreview([[a], [b]], territory)).toBe(0);
 });
+import { formatArea, territoryOutline } from "../conquest/geometry";
+
+test("formats canonical area without changing measurement thresholds", () => {
+  expect(formatArea(7211, "km", "en-US")).toBe("7,211 m²");
+  expect(formatArea(10000, "km", "en-US")).toBe("1.00 ha");
+  expect(formatArea(1250000, "km", "en-US")).toBe("1.25 km²");
+  expect(formatArea(4046.8564224, "mi", "en-US")).toBe("1.00 ac");
+  expect(formatArea(NaN)).toBe("Area unavailable");
+});
+
+test("only renders supplied territory boundaries", () => {
+  expect(territoryOutline()).toBeUndefined();
+  const actual = territoryOutline({
+    type: "Polygon",
+    coordinates: [
+      [
+        [0, 0],
+        [2, 0],
+        [2, 1],
+        [0, 0],
+      ],
+    ],
+  });
+  expect(actual?.center).toEqual([1, 0.5]);
+  expect(actual?.path).toMatch(/^M.*Z$/);
+});

@@ -35,10 +35,72 @@ export function territoryFeatures(
   };
 }
 
-export const formatArea = (area: number) =>
-  area >= 1_000_000
-    ? (area / 1_000_000).toFixed(2) + " km²"
-    : Math.round(area) + " m²";
+export function formatArea(
+  area: number,
+  units: "km" | "mi" = "km",
+  locale?: string,
+) {
+  if (!Number.isFinite(area) || area < 0) return "Area unavailable";
+  const format = (value: number, digits: number) =>
+    value.toLocaleString(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  if (units === "mi") {
+    if (area >= 2_589_988.11) return `${format(area / 2_589_988.11, 2)} mi²`;
+    if (area >= 4_046.8564224) return `${format(area / 4_046.8564224, 2)} ac`;
+    return `${format(area / 0.09290304, 0)} ft²`;
+  }
+  if (area >= 1_000_000) return `${format(area / 1_000_000, 2)} km²`;
+  if (area >= 10_000) return `${format(area / 10_000, 2)} ha`;
+  return `${format(area, 0)} m²`;
+}
+
+export function territoryOutline(shape?: TerritoryGeometry) {
+  if (!shape) return undefined;
+  const polygons =
+    shape.type === "Polygon" ? [shape.coordinates] : shape.coordinates;
+  const rings = polygons
+    .flat()
+    .filter(
+      (ring) =>
+        ring.length >= 4 &&
+        ring.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])),
+    );
+  if (!rings.length) return undefined;
+  let west = Infinity,
+    east = -Infinity,
+    south = Infinity,
+    north = -Infinity;
+  for (const ring of rings)
+    for (const [x, y] of ring) {
+      west = Math.min(west, x);
+      east = Math.max(east, x);
+      south = Math.min(south, y);
+      north = Math.max(north, y);
+    }
+  const center: [number, number] = [(west + east) / 2, (south + north) / 2];
+  const cosine = Math.max(0.01, Math.cos((center[1] * Math.PI) / 180));
+  const span = Math.max((east - west) * cosine, north - south);
+  if (!span) return undefined;
+  const scale = 76 / span;
+  const path = rings
+    .map(
+      (ring) =>
+        ring
+          .map(
+            ([x, y], i) =>
+              `${i ? "L" : "M"}${(50 + (x - center[0]) * scale * cosine).toFixed(2)} ${(50 - (y - center[1]) * scale).toFixed(2)}`,
+          )
+          .join(" ") + " Z",
+    )
+    .join(" ");
+  return {
+    path,
+    center,
+    zoom: Math.min(18, Math.max(2, Math.log2(65 / span))),
+  };
+}
 
 export const formatDistance = (distance: number) =>
   distance >= 1000

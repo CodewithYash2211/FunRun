@@ -1,14 +1,25 @@
 import React, { useRef, useState } from "react";
-import { Modal, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "../appearance";
 import { useSession } from "../session";
-import { Button, Icon, Label, State, useUiStyles, type IconName } from "../ui";
+import {
+  Button,
+  Icon,
+  Label,
+  Page,
+  State,
+  useUiStyles,
+  type IconName,
+} from "../ui";
 import { useFitness } from "../fitness/use-fitness";
 import { usePreferences } from "../fitness/preferences";
 import { distanceLabel, type Units } from "../fitness/model";
-import { CompactAction, Section } from "../fitness/ui";
+import { CompactAction, IconAction } from "../fitness/ui";
+import { Notice, ProgressTrack, SectionTitle, Surface } from "../consumer";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { tokens } from "../theme";
 import { isPersonal, type CommunityRecord } from "./model";
 import { useCommunity } from "./use-community";
 
@@ -57,6 +68,7 @@ export function CommunityChallenges() {
   const colors = useColors();
   const styles = useUiStyles();
   const [joining, setJoining] = useState<string>();
+  const [details, setDetails] = useState<string>();
   const pending = useRef(false);
   const [failure, setFailure] = useState("");
   const [dismissed, setDismissed] = useState<Record<string, true>>({});
@@ -102,170 +114,280 @@ export function CommunityChallenges() {
         retry={community.error ? () => void community.refresh() : undefined}
       />
     );
-  const discover = community.records.current.filter((r) => !r.joinedAt);
-  const featured = discover.find((r) => r.joinable) ?? discover[0];
+  const discover = community.records.current.filter(
+    (r) => !r.joinedAt && r.joinable,
+  );
+  const upcoming = community.records.current.filter(
+    (r) => !r.joinedAt && !r.joinable,
+  );
+  const featured = discover[0];
   const currentKey = new Set(community.records.current.map((r) => r.key));
   const active = community.records.joined.filter(
-    (r) => !r.completed && currentKey.has(r.key),
+    (r) => r.completed === undefined && currentKey.has(r.key),
   );
-
-  const show = (record: CommunityRecord, feature = false) => {
-    const local = isPersonal(record.metric);
-    const result = record.completed !== undefined;
-    const waitsForActivity =
-      !!record.joinedAt &&
-      local &&
-      !result &&
-      (!fitness.loaded || !!fitness.error);
-    const progress = waitsForActivity ? undefined : record.progress;
-    const fraction = Math.min(1, (progress ?? 0) / record.target);
-    return (
-      <View
-        key={record.key}
-        style={{
-          gap: 6,
-          backgroundColor: feature ? colors.navy : colors.ink,
-          padding: feature ? 14 : 8,
-          borderLeftWidth: feature ? 3 : 0,
-          borderBottomWidth: feature ? 0 : 1,
-          borderColor: feature ? colors.lime : colors.line,
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Icon name={icons[record.code] ?? "target"} color={colors.lime} />
-          <Label style={[styles.subheading, { fontSize: 18, flex: 1 }]}>
-            {record.name}
-          </Label>
-          {!!record.joinedAt && (
-            <Label
-              style={{
-                color: result ? colors.lime : colors.secondary,
-                fontSize: 12,
-              }}
-            >
-              {result ? "Completed" : "Joined"}
-            </Label>
-          )}
-        </View>
-        <Label style={styles.muted}>{record.description}</Label>
-        <Label style={{ color: colors.secondary, fontSize: 12 }}>
-          {challengePeriod(record)} · ends {endsAt(record.endsAt)} local time
-        </Label>
-        <View
-          style={{
-            height: 5,
-            borderRadius: 3,
-            backgroundColor: colors.line,
-            overflow: "hidden",
-          }}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={`${record.name} progress`}
-          accessibilityValue={{
-            min: 0,
-            max: 100,
-            now: Math.round(fraction * 100),
-          }}
-        >
-          <View
-            style={{
-              width: `${fraction * 100}%`,
-              height: "100%",
-              backgroundColor: colors.lime,
-            }}
-          />
-        </View>
-        <View
-          style={{
+  const selected = [...community.records.current, ...community.completed].find(
+    (r) => r.key === details,
+  );
+  const progressOf = (r: CommunityRecord) =>
+    r.joinedAt &&
+    isPersonal(r.metric) &&
+    r.completed === undefined &&
+    (!fitness.loaded || !!fitness.error)
+      ? undefined
+      : r.progress;
+  const progressText = (r: CommunityRecord) => {
+    const progress = progressOf(r);
+    return progress === undefined
+      ? "Progress unavailable"
+      : `${amount(r, progress, units)} / ${amount(r, r.target, units)}`;
+  };
+  const emblem = (r: CommunityRecord, size: number) => (
+    <View
+      style={{
+        width: size + 18,
+        height: size + 18,
+        borderRadius: size,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: colors.lime,
+        backgroundColor: colors.elevated,
+      }}
+    >
+      <Icon size={size} name={icons[r.code] ?? "target"} color={colors.lime} />
+    </View>
+  );
+  const card = (r: CommunityRecord, feature = false) => (
+    <Surface
+      key={r.key}
+      style={
+        feature
+          ? {
+              padding: 17,
+              borderTopWidth: 3,
+              borderTopColor: colors.lime,
+              backgroundColor: colors.elevated,
+            }
+          : { padding: 10 }
+      }
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${r.name} challenge`}
+        onPress={() => setDetails(r.key)}
+        style={({ pressed }) => [
+          {
             flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 8,
-            justifyContent: "space-between",
-          }}
-        >
-          <Label>
-            {progress === undefined
-              ? "Activity progress unavailable"
-              : amount(record, progress, units)}{" "}
-            / {amount(record, record.target, units)}
+            alignItems: "center",
+            gap: 10,
+            minHeight: 48,
+          },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        {emblem(r, feature ? 36 : 20)}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Label
+            style={{
+              fontFamily: tokens.font.display,
+              fontSize: feature ? 26 : 16,
+              lineHeight: feature ? 31 : 22,
+            }}
+          >
+            {r.name}
           </Label>
           <Label style={{ color: colors.secondary, fontSize: 12 }}>
-            {local ? "Personal · this device" : "Verified territory"}
+            {r.completed !== undefined
+              ? `Badge earned · ${new Date(r.completed).toLocaleDateString()}`
+              : r.joinedAt
+                ? `Ends ${shortDate(r.endsAt)} · ${endsAt(r.endsAt)}`
+                : r.joinable
+                  ? amount(r, r.target, units)
+                  : `Starts ${shortDate(r.startsAt)} · ${endsAt(r.startsAt)}`}
           </Label>
         </View>
-        {result && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Icon name="trophy" color={colors.lime} />
-            <Label>Completion badge earned</Label>
-          </View>
-        )}
-        {!record.joinedAt && community.actor && record.joinable && (
-          <View style={{ alignSelf: "flex-start" }}>
-            <CompactAction
-              label={joining === record.key ? "Joining…" : "Join challenge"}
-              disabled={!!joining || !community.online}
-              onPress={() => void join(record)}
+        <Icon name="chevron" size={15} color={colors.secondary} />
+      </Pressable>
+      {feature && (
+        <Label
+          style={{ color: colors.secondary, fontSize: 13 }}
+          numberOfLines={2}
+        >
+          {r.description}
+        </Label>
+      )}
+      {r.joinedAt && r.completed === undefined && (
+        <>
+          <Label style={{ fontSize: 13, color: colors.lime }}>
+            {progressText(r)}
+            {progressOf(r) !== undefined
+              ? ` · ${Math.min(100, Math.floor((r.progress / r.target) * 100))}%`
+              : ""}
+          </Label>
+          {progressOf(r) !== undefined && (
+            <ProgressTrack
+              fraction={r.progress / r.target}
+              label={`${r.name} progress`}
             />
-          </View>
-        )}
-        {!record.joinedAt && !record.joinable && (
-          <Label style={{ color: colors.secondary }}>Upcoming</Label>
-        )}
-      </View>
-    );
-  };
+          )}
+        </>
+      )}
+    </Surface>
+  );
 
   return (
     <>
-      <Label style={styles.muted}>
-        Only activities finished after joining count. Challenge periods follow
-        UTC.
-      </Label>
       {!community.actor && (
-        <Button
+        <CompactAction
           label="Sign in to join challenges"
-          secondary
           onPress={() => router.push("/account")}
         />
       )}
       {!community.online && (
-        <View>
-          <Label>
-            {community.error
+        <Notice
+          title={
+            community.error
               ? "Offline · showing saved challenges."
-              : "Showing last synced challenges."}
-          </Label>
-          <CompactAction
-            label="Refresh challenges"
-            onPress={() => void community.refresh()}
-          />
-        </View>
+              : "Showing last synced challenges."
+          }
+        />
       )}
-      {!!failure && <Label accessibilityLiveRegion="polite">{failure}</Label>}
-      {featured && <Section title="Featured">{show(featured, true)}</Section>}
-      {community.actor && (
-        <Section title="My Challenges">
-          {active.length ? (
-            active.map((r) => show(r))
-          ) : (
-            <Label>No active challenges joined.</Label>
-          )}
-        </Section>
+      {!community.online && (
+        <CompactAction
+          label="Refresh challenges"
+          onPress={() => void community.refresh()}
+        />
       )}
-      <Section title="Discover">
-        {discover.filter((r) => r.key !== featured?.key).map((r) => show(r))}
-        {discover.length <= 1 && (
-          <Label>No additional challenges this period.</Label>
-        )}
-      </Section>
+      {!!active.length && (
+        <>
+          <SectionTitle title="My challenges" />
+          {active.map((r) => card(r))}
+        </>
+      )}
+      {featured && (
+        <>
+          <SectionTitle title="Featured challenge" />
+          {card(featured, true)}
+        </>
+      )}
+      <SectionTitle title="Discover challenges" />
+      {discover.length > 1 ? (
+        discover.slice(1).map((r) => card(r))
+      ) : (
+        <Notice icon="target" title="No additional challenges this period" />
+      )}
+      {!!upcoming.length && (
+        <>
+          <SectionTitle title="Upcoming" />
+          {upcoming.map((r) => card(r))}
+        </>
+      )}
       {community.actor && (
-        <Section title="Completed">
+        <>
+          <SectionTitle title="Completed" />
           {community.completed.length ? (
-            community.completed.map((r) => show(r))
+            community.completed.map((r) => card(r))
           ) : (
-            <Label>Your completed challenges will appear here.</Label>
+            <Notice
+              icon="trophy"
+              title="Your earned challenge badges will appear here"
+            />
           )}
-        </Section>
+        </>
+      )}
+      {!!selected && (
+        <Modal
+          animationType={reduced || reducedBySystem ? "none" : "slide"}
+          onRequestClose={() => setDetails(undefined)}
+        >
+          <SafeAreaView style={{ flex: 1, backgroundColor: colors.ink }}>
+            <Page
+              compact
+              title={selected.name}
+              action={
+                <IconAction
+                  icon="close"
+                  label="Close challenge details"
+                  onPress={() => setDetails(undefined)}
+                />
+              }
+            >
+              <Surface
+                style={{
+                  alignItems: "flex-start",
+                  borderTopWidth: 3,
+                  borderTopColor: colors.lime,
+                }}
+              >
+                {emblem(selected, 44)}
+                <Label
+                  style={{
+                    fontFamily: tokens.font.display,
+                    fontSize: 26,
+                    lineHeight: 32,
+                  }}
+                >
+                  {amount(selected, selected.target, units)}
+                </Label>
+                <Label>{selected.description}</Label>
+                <Label style={styles.muted}>
+                  {new Date(selected.startsAt).toLocaleString()} –{" "}
+                  {new Date(selected.endsAt).toLocaleString()}
+                </Label>
+              </Surface>
+              <SectionTitle
+                title={
+                  isPersonal(selected.metric)
+                    ? "Personal progress"
+                    : "Verified territory progress"
+                }
+              />
+              <Label>
+                {selected.joinedAt
+                  ? progressText(selected)
+                  : selected.joinable
+                    ? "Join to start tracking your progress."
+                    : "This challenge is upcoming."}
+              </Label>
+              {selected.joinedAt && progressOf(selected) !== undefined && (
+                <ProgressTrack
+                  fraction={selected.progress / selected.target}
+                  label="Challenge progress"
+                />
+              )}
+              <Label style={styles.muted}>
+                {isPersonal(selected.metric)
+                  ? "Eligible measured activities saved on this device count after joining."
+                  : "Only server-verified territory results count after joining."}{" "}
+                Periods follow UTC and dates shown here are local.
+              </Label>
+              <Notice
+                icon="trophy"
+                title={
+                  selected.completed !== undefined
+                    ? "Completion badge earned"
+                    : "Completion badge"
+                }
+                detail={
+                  selected.completed !== undefined
+                    ? new Date(selected.completed).toLocaleDateString()
+                    : "Finish the challenge to earn this badge."
+                }
+              />
+              {!selected.joinedAt && community.actor && selected.joinable && (
+                <Button
+                  label="Join challenge"
+                  loading={joining === selected.key}
+                  disabled={!!joining || !community.online}
+                  onPress={() => void join(selected)}
+                />
+              )}
+              {!!failure && (
+                <Label accessibilityLiveRegion="polite">{failure}</Label>
+              )}
+            </Page>
+          </SafeAreaView>
+        </Modal>
       )}
       {!!award && (
         <Modal

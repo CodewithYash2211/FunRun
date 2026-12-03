@@ -267,7 +267,7 @@ export default function Home() {
             <Label style={{ fontFamily: tokens.font.strong }}>
               {home.stats.count}{" "}
               {home.stats.count === 1 ? "territory" : "territories"} ·{" "}
-              {formatArea(home.stats.areaM2)}
+              {formatArea(home.stats.areaM2, units)}
             </Label>
             {!home.stats.count && (
               <Label style={text}>
