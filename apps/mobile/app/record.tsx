@@ -26,6 +26,7 @@ import { useColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
 import { StoryCard } from "../src/running/StoryCard";
+import { CompletionMetrics } from "../src/running/CompletionMetrics";
 import { useConquest } from "../src/conquest/context";
 import { CaptureSummary, ChallengeSetup } from "../src/conquest/ui";
 import {
@@ -920,21 +921,16 @@ export default function RecordActivity() {
         )}
         {a && result && (
           <>
-            <Label style={styles.metric}>
-              {distanceLabel(result.distance, prefs.units)}
-            </Label>
-            <Label>
-              {clock(result.moving)} moving ·{" "}
-              {paceLabel(result.pace, prefs.units)} average
-            </Label>
-            <Label>
-              {clock(result.elapsed)} elapsed
-              {result.gain !== null
-                ? " · " + Math.round(result.gain) + " m gain"
-                : ""}
-            </Label>
+            <CompletionMetrics
+              activity={a}
+              result={result}
+              units={prefs.units}
+              archive={fromArchive}
+            />
             {summary && (
-              <View style={{ height: 196 }}>
+              <View
+                style={{ height: 196, overflow: "hidden", borderRadius: 14 }}
+              >
                 <RunningMap
                   lines={result.lines.filter((line) => line.length > 1)}
                   position={result.lines.at(-1)?.at(-1)}
@@ -961,15 +957,11 @@ export default function RecordActivity() {
                     <CaptureSummary receipt={receipt} />
                   </>
                 )}
-                <Label>{new Date(a.started).toLocaleString()}</Label>
                 {result.splits.map((split, i) => (
                   <Label key={i}>
                     Km {i + 1} · {clock(split)}
                   </Label>
                 ))}
-                {!result.splits.length && (
-                  <Label>No full-kilometer splits</Label>
-                )}
               </>
             )}
             {a.status === "finishing" && (
@@ -1031,6 +1023,11 @@ export default function RecordActivity() {
                     }}
                   />
                 )}
+                <Button
+                  label="Return to Home"
+                  secondary
+                  onPress={() => router.dismissTo("/(tabs)")}
+                />
                 <StoryCard
                   ref={card}
                   mode={a.mode}
