@@ -4,19 +4,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, Page } from "../../src/ui";
 import { useSession } from "../../src/session";
 import { useConquest } from "../../src/conquest/context";
-import { formatArea } from "../../src/conquest/geometry";
-import { TerritoryDetails, ChallengeActions } from "../../src/conquest/ui";
+import { TerritoryCollection } from "../../src/conquest/TerritoryCollection";
+import { Notice, SectionTitle, Segmented, Surface } from "../../src/consumer";
+import { CompactAction } from "../../src/fitness/ui";
 import { useFitness } from "../../src/fitness/use-fitness";
 import { usePreferences } from "../../src/fitness/preferences";
 import { useProfile } from "../../src/fitness/use-profile";
-import {
-  ActivityRow,
-  Avatar,
-  IconAction,
-  Metric,
-  Section,
-  Tabs,
-} from "../../src/fitness/ui";
+import { ActivityRow, Avatar, IconAction, Metric } from "../../src/fitness/ui";
 import { Analytics } from "../../src/fitness/Analytics";
 import { distanceLabel, totals } from "../../src/fitness/model";
 import { clock } from "../../src/running/model";
@@ -50,6 +44,7 @@ export default function You() {
   return (
     <Page
       title="You"
+      compact
       action={
         <IconAction
           label="Settings"
@@ -58,70 +53,75 @@ export default function You() {
         />
       }
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar
-          athlete={owner ?? undefined}
-          name={social?.profile.name ?? profile?.name}
-          size={62}
-        />
-        <View style={{ flex: 1 }}>
-          <Label style={{ fontSize: 22 }}>
-            {demo
-              ? "Practice athlete"
-              : (social?.profile.name ??
-                profile?.name ??
-                (owner ? "Your athlete profile" : "Guest athlete"))}
-          </Label>
-          {social?.profile.username && (
-            <Label>@{social.profile.username}</Label>
-          )}
-          {social?.profile.bio ? <Label>{social.profile.bio}</Label> : null}
-          {profile?.created ? (
-            <Label>
-              Member since{" "}
-              {new Date(profile.created).toLocaleDateString(undefined, {
-                month: "long",
-                year: "numeric",
-              })}
+      <Surface style={{ padding: 13 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Avatar
+            athlete={owner ?? undefined}
+            name={social?.profile.name ?? profile?.name}
+            size={62}
+          />
+          <View style={{ flex: 1 }}>
+            <Label style={{ fontSize: 22 }}>
+              {demo
+                ? "Practice athlete"
+                : (social?.profile.name ??
+                  profile?.name ??
+                  (owner ? "Your athlete profile" : "Guest athlete"))}
             </Label>
-          ) : null}
+            {social?.profile.username && (
+              <Label>@{social.profile.username}</Label>
+            )}
+            {social?.profile.bio ? <Label>{social.profile.bio}</Label> : null}
+            {profile?.created ? (
+              <Label>
+                Member since{" "}
+                {new Date(profile.created).toLocaleDateString(undefined, {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </Label>
+            ) : null}
+          </View>
         </View>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {loaded && (
-          <>
-            <Metric value={String(all.count)} label="Activities" />
-            <Metric
-              value={distanceLabel(all.distance, units)}
-              label="Distance"
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          {loaded && (
+            <>
+              <Metric value={String(all.count)} label="Activities" />
+              <Metric
+                value={distanceLabel(all.distance, units)}
+                label="Distance"
+              />
+              <Metric value={clock(all.moving)} label="Moving time" />
+            </>
+          )}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {social && (
+            <CompactAction
+              label={
+                String(
+                  social.friends.filter((f) => f.state === "accepted").length,
+                ) + " friends"
+              }
+              onPress={() => router.navigate("/(tabs)/crew")}
             />
-            <Metric value={clock(all.moving)} label="Moving time" />
-          </>
-        )}
-      </View>
-      {social && (
-        <Button
-          secondary
-          label={`${social.friends.length} friends · Add friends`}
-          onPress={() => router.navigate("/(tabs)/crew")}
-        />
-      )}
-      {owner && !demo && (
-        <Button
-          secondary
-          label="Edit profile"
-          onPress={() => router.push("/edit-profile")}
-        />
-      )}
-      {!owner && !demo && (
-        <Button
-          label="Sign in"
-          secondary
-          onPress={() => router.push("/account")}
-        />
-      )}
-      <Tabs
-        values={["Activities", "Stats", "Territories"]}
+          )}
+          {owner && !demo && (
+            <CompactAction
+              label="Edit profile"
+              onPress={() => router.push("/edit-profile")}
+            />
+          )}
+          {!owner && !demo && (
+            <CompactAction
+              label="Sign in"
+              onPress={() => router.push("/account")}
+            />
+          )}
+        </View>
+      </Surface>
+      <Segmented
+        options={["Activities", "Stats", "Territories"]}
         value={tab}
         onChange={setTab}
       />
@@ -145,47 +145,41 @@ export default function You() {
           largest={social?.competitive.largest ?? undefined}
         />
       )}
-      {tab === "Territories" && (
+      {tab === "Territories" &&
+        (home ? (
+          <TerritoryCollection home={home} />
+        ) : (
+          <Notice
+            icon="explore"
+            title={
+              owner
+                ? "Territory results unavailable"
+                : "Sign in to claim territory"
+            }
+          />
+        ))}
+      {tab === "Activities" && (
         <>
-          {home ? (
-            <>
-              <Label>
-                {home.stats.count} territories · {formatArea(home.stats.areaM2)}{" "}
-                owned
-              </Label>
-              <Label>
-                {home.stats.attacks} successful attacks · {home.stats.defenses}{" "}
-                successful defenses
-              </Label>
-              {home.territories.map((t) => (
-                <Section key={t.id} title="Territory">
-                  <TerritoryDetails territory={t} />
-                  <ChallengeActions territory={t} />
-                </Section>
-              ))}
-            </>
-          ) : (
-            <Label>
-              {owner
-                ? "Territory results are unavailable right now."
-                : "Sign in to claim and defend territory."}
-            </Label>
+          <SectionTitle
+            title="Achievements"
+            action={
+              <CompactAction
+                label="View achievements"
+                onPress={() => router.push("/achievements")}
+              />
+            }
+          />
+          {earned.slice(0, 2).map((badge) => (
+            <Badge badge={badge} key={badge.id} />
+          ))}
+          {!earned.length && (
+            <Notice
+              icon="trophy"
+              title="Save an activity to start earning badges"
+            />
           )}
         </>
       )}
-      <Section title="Achievements">
-        {earned.slice(0, 2).map((badge) => (
-          <Badge key={badge.id} badge={badge} />
-        ))}
-        {!earned.length && (
-          <Label>Save an activity to start earning badges.</Label>
-        )}
-        <Button
-          label="View achievements"
-          secondary
-          onPress={() => router.push("/achievements")}
-        />
-      </Section>
     </Page>
   );
 }

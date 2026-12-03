@@ -1,20 +1,157 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Label, useUiStyles } from "../ui";
-
 import { useColors } from "../appearance";
+import {
+  Notice,
+  ProgressTrack,
+  Row,
+  SectionTitle,
+  Segmented,
+  Surface,
+} from "../consumer";
+import { formatArea } from "../conquest/geometry";
 import { clock } from "../running/model";
-import { Bars, Metric, Section, Tabs } from "./ui";
+import { tokens } from "../theme";
+import { Label, type IconName } from "../ui";
 import {
   distanceLabel,
   fitness,
+  metersPerUnit,
   paceLabel,
   periods,
   records,
+  totals,
   type Fact,
   type Period,
   type Units,
 } from "./model";
+import { IconAction, Metric } from "./ui";
+
+function DistanceChart({
+  series,
+  units,
+}: {
+  series: { label: string; value: number }[];
+  units: Units;
+}) {
+  const c = useColors();
+  const [index, setIndex] = useState(0);
+  const selected = Math.min(series.length - 1, index);
+  const point = series[selected];
+  const stepUnit = metersPerUnit(units);
+  const limit = Math.max(
+    stepUnit,
+    Math.ceil(Math.max(...series.map((p) => p.value), 0) / stepUnit) * stepUnit,
+  );
+  const labelEvery = series.length > 15 ? 7 : series.length > 8 ? 3 : 1;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ height: 108, justifyContent: "space-between" }}>
+          {[limit, limit / 2, 0].map((value) => (
+            <Label
+              key={value}
+              style={{ fontSize: 10, lineHeight: 12, color: c.secondary }}
+            >
+              {String(Number((value / stepUnit).toFixed(1)))}
+            </Label>
+          ))}
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View
+            accessible
+            accessibilityLabel={series
+              .map((p) => p.label + " " + distanceLabel(p.value, units))
+              .join(", ")}
+            style={{
+              height: 108,
+              flexDirection: "row",
+              alignItems: "flex-end",
+              gap: 2,
+              borderBottomWidth: 1,
+              borderColor: c.line,
+            }}
+          >
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: "50%",
+                borderTopWidth: 1,
+                borderColor: c.line,
+              }}
+            />
+            {series.map((p, i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1,
+                  height: Math.max(2, (106 * p.value) / limit),
+                  backgroundColor:
+                    i === selected
+                      ? p.value
+                        ? c.lime
+                        : c.secondary
+                      : p.value
+                        ? c.aqua
+                        : c.line,
+                  borderTopLeftRadius: 3,
+                  borderTopRightRadius: 3,
+                }}
+              />
+            ))}
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              marginTop: 3,
+            }}
+          >
+            {series
+              .filter((_, i) => i % labelEvery === 0)
+              .map((p, i) => (
+                <Label
+                  key={i}
+                  style={{ fontSize: 9, lineHeight: 12, color: c.secondary }}
+                >
+                  {p.label}
+                </Label>
+              ))}
+          </View>
+        </View>
+      </View>
+      {point && (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <IconAction
+            label="Previous chart point"
+            icon="back"
+            onPress={() => setIndex(Math.max(0, selected - 1))}
+          />
+          <Label
+            accessibilityLiveRegion="polite"
+            style={{ color: c.secondary, fontSize: 12 }}
+          >
+            {point.label} · {distanceLabel(point.value, units)}
+          </Label>
+          <IconAction
+            label="Next chart point"
+            icon="arrow"
+            onPress={() => setIndex(Math.min(series.length - 1, selected + 1))}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
 
 export function Analytics({
   facts,
@@ -25,83 +162,170 @@ export function Analytics({
   units: Units;
   largest?: number;
 }) {
-  const colors = useColors();
-  const styles = useUiStyles();
+  const c = useColors();
   const [period, setPeriod] = useState<Period>("Week");
   const view = fitness(facts, period);
   const rec = records(view.selected);
+  const run = totals(view.selected.filter((v) => v.a.mode === "Run"));
+  const walk = totals(view.selected.filter((v) => v.a.mode === "Walk"));
+  const metrics = [
+    ["Moving time", clock(view.moving)],
+    [
+      view.runs && view.walks ? "Combined avg. pace" : "Average pace",
+      paceLabel(view.pace, units),
+    ],
+    ["Activities", String(view.count)],
+    ["Active days", String(view.activeDays)],
+    ["Elapsed time", clock(view.elapsed)],
+    ...(view.gain === null
+      ? []
+      : [["Elevation gain", Math.round(view.gain).toLocaleString() + " m"]]),
+  ];
+  const recordRows: { label: string; value: string; icon: IconName }[] = [
+    ...(rec.longest > 0
+      ? [
+          {
+            label: "Longest activity",
+            value: distanceLabel(rec.longest, units),
+            icon: "trophy" as const,
+          },
+        ]
+      : []),
+    ...(rec.run > 0
+      ? [
+          {
+            label: "Longest run",
+            value: distanceLabel(rec.run, units),
+            icon: "run" as const,
+          },
+        ]
+      : []),
+    ...(rec.walk > 0
+      ? [
+          {
+            label: "Longest walk",
+            value: distanceLabel(rec.walk, units),
+            icon: "walk" as const,
+          },
+        ]
+      : []),
+    ...(rec.fastest !== null
+      ? [
+          {
+            label: "Fastest average run pace",
+            value: paceLabel(rec.fastest, units),
+            icon: "clock" as const,
+          },
+        ]
+      : []),
+    ...(rec.split !== null
+      ? [
+          {
+            label: "Fastest 1 km split",
+            value: clock(rec.split),
+            icon: "pulse" as const,
+          },
+        ]
+      : []),
+    ...(view.mostActiveWeek > 0
+      ? [
+          {
+            label: "Best weekly distance",
+            value: distanceLabel(view.mostActiveWeek, units),
+            icon: "calendar" as const,
+          },
+        ]
+      : []),
+    ...(largest
+      ? [
+          {
+            label: "Largest verified capture",
+            value: formatArea(largest, units),
+            icon: "arena" as const,
+          },
+        ]
+      : []),
+  ];
   return (
     <>
-      <Tabs values={periods} value={period} onChange={setPeriod} />
-      <Label style={styles.muted}>{view.dateLabel}</Label>
-      {view.count ? (
+      <Segmented options={periods} value={period} onChange={setPeriod} />
+      <Surface
+        style={{ padding: 16, borderTopColor: c.lime, borderTopWidth: 2 }}
+      >
+        <Label style={{ color: c.secondary, fontSize: 12 }}>
+          {view.dateLabel}
+        </Label>
+        <Label
+          style={{
+            fontFamily: tokens.font.display,
+            fontSize: 40,
+            lineHeight: 46,
+            fontVariant: ["tabular-nums"],
+          }}
+        >
+          {distanceLabel(view.distance, units)}
+        </Label>
+        <Label style={{ color: c.secondary, fontSize: 12 }}>
+          {view.count
+            ? "Distance (" + units + ")"
+            : "No saved activities in this period"}
+        </Label>
+        <DistanceChart key={period} series={view.series} units={units} />
+      </Surface>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {metrics.map(([label, value]) => (
+          <Surface
+            key={label}
+            style={{ flexBasis: "47%", flexGrow: 1, padding: 11 }}
+          >
+            <Metric label={label} value={value} />
+          </Surface>
+        ))}
+      </View>
+      {!!view.count && (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-            <Metric
-              label="Distance"
-              value={distanceLabel(view.distance, units)}
+          <SectionTitle title="Run and Walk" />
+          <Surface>
+            <ProgressTrack
+              fraction={run.count / view.count}
+              label="Share of activities that are runs"
             />
-            <Metric label="Moving time" value={clock(view.moving)} />
-            <Metric label="Average pace" value={paceLabel(view.pace, units)} />
-            <Metric label="Activities" value={String(view.count)} />
-          </View>
-          <Bars values={view.series} units={units} />
-          <Label>
-            {view.runs} runs · {view.walks} walks · {clock(view.elapsed)}{" "}
-            elapsed
-          </Label>
-          <Label>
-            {view.activeDays} active days
-            {view.gain !== null
-              ? " · " + Math.round(view.gain) + " m elevation gain"
-              : ""}
-          </Label>
+            <Row
+              title="Runs"
+              icon="run"
+              detail={run.count ? clock(run.moving) + " moving" : undefined}
+              value={run.count + " · " + distanceLabel(run.distance, units)}
+            />
+            <Row
+              title="Walks"
+              icon="walk"
+              detail={walk.count ? clock(walk.moving) + " moving" : undefined}
+              value={walk.count + " · " + distanceLabel(walk.distance, units)}
+            />
+          </Surface>
         </>
-      ) : (
-        <Label>No saved activities in this period.</Label>
       )}
-      {(!!facts.length || !!largest) && (
-        <Section title="Personal records">
-          {rec.longest > 0 && (
-            <Label>
-              Longest activity · {distanceLabel(rec.longest, units)}
-            </Label>
-          )}
-          {rec.run > 0 && (
-            <Label>Longest run · {distanceLabel(rec.run, units)}</Label>
-          )}
-          {rec.walk > 0 && (
-            <Label>Longest walk · {distanceLabel(rec.walk, units)}</Label>
-          )}
-          {rec.fastest !== null && (
-            <Label>
-              Fastest average run pace · {paceLabel(rec.fastest, units)}
-            </Label>
-          )}
-          {rec.split !== null && (
-            <Label>Fastest 1 km split · {clock(rec.split)}</Label>
-          )}
-          {view.mostActiveWeek > 0 && (
-            <Label>
-              Most distance in one week ·{" "}
-              {distanceLabel(view.mostActiveWeek, units)}
-            </Label>
-          )}
-          {!!largest && (
-            <Label>
-              Largest verified territory capture · {Math.round(largest)} m²
-            </Label>
-          )}
-        </Section>
+      {!!recordRows.length && (
+        <>
+          <SectionTitle title="Personal records" />
+          {recordRows.map((row) => (
+            <Row
+              key={row.label}
+              title={row.label}
+              value={row.value}
+              icon={row.icon}
+            />
+          ))}
+        </>
       )}
-      {!!facts.length && (
-        <Section title="Activity consistency">
+      <SectionTitle title="Activity consistency" />
+      {facts.length ? (
+        <Surface>
           <Label>
-            Current streak {view.currentStreak} days · Longest{" "}
-            {view.longestStreak} days
+            {view.currentStreak} day streak · Best {view.longestStreak}
           </Label>
-          <Label style={styles.muted}>
-            Last 35 days · lime marks a day with an activity
+          <Label style={{ color: c.secondary, fontSize: 12 }}>
+            Last 35 days
           </Label>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
             {view.calendar.map((day) => (
@@ -115,12 +339,17 @@ export function Analytics({
                   width: "12%",
                   height: 15,
                   borderRadius: 3,
-                  backgroundColor: day.active ? colors.lime : colors.line,
+                  backgroundColor: day.active ? c.lime : c.line,
                 }}
               />
             ))}
           </View>
-        </Section>
+        </Surface>
+      ) : (
+        <Notice
+          icon="calendar"
+          title="Your calendar starts with your first activity"
+        />
       )}
     </>
   );

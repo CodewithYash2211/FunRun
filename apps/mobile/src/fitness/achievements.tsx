@@ -109,60 +109,97 @@ export function useAchievements(facts: Fact[]) {
     ...competitive,
   ] as Achievement[];
 }
+const marks = {
+  distance: "M10 31h8l4-6 4 3 8-12m-7 1 8-1 1 8",
+  consistency: "M13 31h4V22h-4zm8 0h4V16h-4zm8 0h4V11h-4z",
+  fitness: "M11 24h6l3-8 4 13 3-5h7",
+  territory: "m13 14 16-2 6 8-4 13-14 2-7-12 3-9zm0 14 15-9 7 1",
+  defense: "m22 12 11 4v8c0 5-6 9-11 12-5-3-11-7-11-12v-8zm-5 11 4 4 7-8",
+  challenge:
+    "M15 12h14v7a7 7 0 0 1-14 0zm0 3h-4v5l5 3m13-8h4v5l-5 3m-6 3v8m-6 0h12",
+};
+export function BadgeEmblem({
+  badge,
+  size = 48,
+}: {
+  badge: Achievement;
+  size?: number;
+}) {
+  const c = useColors();
+  const family = badge.id.includes(":")
+    ? "challenge"
+    : badge.id === "guardian"
+      ? "defense"
+      : badge.competitive
+        ? "territory"
+        : badge.id === "consistent" || badge.id === "momentum"
+          ? "consistency"
+          : badge.id === "5k" || badge.id === "10k"
+            ? "distance"
+            : "fitness";
+  const earned = badge.date !== undefined;
+  const tint = !earned
+    ? c.muted
+    : family === "consistency" || family === "defense"
+      ? c.aqua
+      : family === "challenge"
+        ? c.violet
+        : c.lime;
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 44 44"
+      accessibilityLabel={earned ? "Unlocked badge" : "Locked badge"}
+    >
+      <Path
+        d={
+          family === "defense" || family === "territory"
+            ? "M22 2 40 9v14c0 8-9 15-18 19C13 38 4 31 4 23V9z"
+            : "M22 2 38 10l4 12-4 12-16 8-16-8-4-12 4-12z"
+        }
+        fill={c.elevated}
+        stroke={tint}
+        strokeWidth={1.7}
+      />
+      <Circle
+        cx={22}
+        cy={22}
+        r={16}
+        fill="none"
+        stroke={tint}
+        strokeOpacity={0.25}
+      />
+      <Path
+        d={marks[family]}
+        stroke={tint}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
 export function Badge({ badge }: { badge: Achievement }) {
-  const colors = useColors();
-  const unlocked = badge.date !== undefined;
-  const tint = unlocked ? colors.lime : colors.secondary;
+  const c = useColors();
   return (
     <View
       style={{
         flexDirection: "row",
-        gap: 12,
         alignItems: "center",
-        paddingVertical: 8,
+        gap: 10,
+        paddingVertical: 6,
       }}
     >
-      <Svg
-        width={44}
-        height={47}
-        viewBox="0 0 44 47"
-        accessibilityLabel={unlocked ? "Unlocked badge" : "Locked badge"}
-      >
-        <Path
-          d="M22 3 40 9v13c0 9-9 17-18 22C13 39 4 31 4 22V9z"
-          fill={colors.navy}
-          stroke={tint}
-          strokeWidth={1.5}
-        />
-        {badge.competitive ? (
-          <Path
-            d="m12 24 6 5 13-13m-11 6 4 2"
-            fill="none"
-            stroke={tint}
-            strokeWidth={2.5}
-          />
-        ) : (
-          <>
-            <Circle cx={27} cy={15} r={2.5} fill={tint} />
-            <Path
-              d="m19 18 5 2 4 5 6-2m-10-3-4 7 6 4-2 7m-4-11-5 4-6-1"
-              stroke={tint}
-              strokeWidth={2}
-              strokeLinecap="round"
-              fill="none"
-            />
-          </>
-        )}
-      </Svg>
+      <BadgeEmblem badge={badge} />
       <View style={{ flex: 1 }}>
         <Label>{badge.name}</Label>
-        <Label style={{ color: colors.secondary, fontSize: 12 }}>
-          {badge.detail}
-        </Label>
-        <Label style={{ fontSize: 12 }}>
-          {unlocked
-            ? new Date(badge.date!).toLocaleDateString()
-            : Math.floor(badge.progress * 100) + "% complete"}
+        <Label style={{ color: c.secondary, fontSize: 12 }}>
+          {badge.date !== undefined
+            ? new Date(badge.date).toLocaleDateString()
+            : badge.detail}
         </Label>
       </View>
     </View>
