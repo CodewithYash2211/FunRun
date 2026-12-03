@@ -9,7 +9,10 @@ export const colors = {
   slate: "#7E8CA0",
   secondary: "#AABBD0",
   line: "#253548",
+  elevated: "#142536",
+  muted: "#90A3BA",
 };
+export const brandLime = "#C7FF4A";
 export const cartography = {
   canvas: "#EAEDE5",
   roads: "#FFFFFF",
@@ -32,6 +35,8 @@ export const tokens = {
 };
 export const motion = {
   press: 120,
+  selection: 160,
+  sheet: 220,
   splash: 700,
   screen: 280,
   territory: 250,

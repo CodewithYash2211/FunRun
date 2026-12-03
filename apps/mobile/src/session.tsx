@@ -78,3 +78,4 @@ export function useSession() {
   if (!v) throw Error("SessionProvider missing");
   return v;
 }
+export const useReduceMotion = () => useContext(Context)?.reduced ?? false;

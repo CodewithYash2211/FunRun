@@ -40,7 +40,8 @@ test("all six dock destinations navigate and announce selection", () => {
     ["You", "you"],
   ]) {
     fireEvent.press(view.getByRole("tab", { name: label }));
-    expect(navigate).toHaveBeenLastCalledWith(route);
+    if (route === "index") expect(navigate).not.toHaveBeenCalled();
+    else expect(navigate).toHaveBeenLastCalledWith(route);
   }
   expect(
     view.getByRole("tab", { name: "Home" }).props.accessibilityState.selected,

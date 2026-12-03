@@ -14,6 +14,8 @@ export const lightColors: typeof colors = {
   slate: "#516174",
   secondary: "#465768",
   line: "#CCD5CA",
+  elevated: "#E8EEE4",
+  muted: "#566654",
 };
 export const AppearanceContext = createContext(colors);
 export const useColors = () => useContext(AppearanceContext);

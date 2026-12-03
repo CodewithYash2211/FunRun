@@ -18,6 +18,7 @@ import Animated, {
 import Svg, { Path, Circle } from "react-native-svg";
 import { tokens, motion } from "./theme";
 import { useColors } from "./appearance";
+import { useReduceMotion } from "./session";
 
 export function Label({ style, ...props }: TextProps) {
   const styles = useUiStyles();
@@ -48,11 +49,22 @@ export function Page({
   refreshControl?: React.ReactElement<RefreshControlProps>;
 }>) {
   const styles = useUiStyles();
+  const heading = compact ? (
+    <Label accessibilityRole="header" style={styles.compactHeading}>
+      {title}
+    </Label>
+  ) : (
+    <Heading>{title}</Heading>
+  );
   return (
     <ScrollView
       style={styles.page}
       refreshControl={refreshControl}
-      contentContainerStyle={[styles.content, compact && { gap: 8 }]}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[
+        styles.content,
+        compact && { gap: 14, paddingHorizontal: 16, paddingTop: 14 },
+      ]}
     >
       {header}
       {!!eyebrow && <Label style={styles.eyebrow}>{eyebrow}</Label>}
@@ -64,11 +76,11 @@ export function Page({
             justifyContent: "space-between",
           }}
         >
-          <Heading>{title}</Heading>
+          {heading}
           {action}
         </View>
       ) : (
-        <Heading>{title}</Heading>
+        heading
       )}
       {children}
     </ScrollView>
@@ -91,6 +103,9 @@ export function Button({
 }) {
   const c = useColors();
   const styles = useUiStyles();
+  const reduceMotion = useReduceMotion()
+    ? ReduceMotion.Always
+    : ReduceMotion.System;
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -106,13 +121,13 @@ export function Button({
         onPressIn={() => {
           scale.value = withTiming(0.97, {
             duration: motion.press,
-            reduceMotion: ReduceMotion.System,
+            reduceMotion,
           });
         }}
         onPressOut={() => {
           scale.value = withTiming(1, {
             duration: motion.press,
-            reduceMotion: ReduceMotion.System,
+            reduceMotion,
           });
         }}
         style={[
@@ -158,11 +173,39 @@ export type IconName =
   | "sun"
   | "calendar"
   | "trophy"
+  | "chevron"
+  | "back"
+  | "more"
+  | "run"
+  | "walk"
+  | "plus"
+  | "clock"
+  | "lock"
+  | "check"
+  | "photo"
+  | "download"
+  | "info"
+  | "close"
+  | "pulse"
   | "target";
 const paths: Record<IconName, string> = {
   explore: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16",
   arena: "M12 2l8 4v6c0 5-8 10-8 10S4 17 4 12V6zM8 12l3 3 5-6",
   go: "M9 4l10 8-10 8z",
+  chevron: "m9 5 7 7-7 7",
+  back: "M20 12H4m7-7-7 7 7 7",
+  more: "M4 12h1m6 0h1m6 0h1",
+  run: "M15 3a2 2 0 1 0 .01 0M4 12l5-3 4 1 3 4h4m-7-4-3 6-6 3m6-3 6 3v3",
+  walk: "M13 2a2 2 0 1 0 .01 0m-1 5-3 6-4 2m7-8 3 5 4 1m-8-3-1 6-4 6m4-6 6 6",
+  plus: "M12 4v16M4 12h16",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
+  check: "m5 12 4 4 10-10",
+  photo: "M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M17 8h.01",
+  download: "M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",
+  info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 11v5m0-8h.01",
+  close: "m5 5 14 14M19 5 5 19",
+  pulse: "M2 13h5l3-8 4 14 3-6h5",
   crew: "M2 21v-3c0-4 10-4 10 0v3M14 15c4-2 8 0 8 3v3M17 3a4 4 0 0 1 0 8",
   you: "M4 21v-3c0-6 16-6 16 0v3",
   arrow: "M4 12h16M14 6l6 6-6 6",
@@ -179,12 +222,20 @@ const paths: Record<IconName, string> = {
   target:
     "M12 3v3m0 12v3M3 12h3m12 0h3M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
 };
-export function Icon({ name, color }: { name: IconName; color?: string }) {
+export function Icon({
+  name,
+  color,
+  size = tokens.icon,
+}: {
+  name: IconName;
+  color?: string;
+  size?: number;
+}) {
   const c = useColors();
   return (
     <Svg
-      width={22}
-      height={22}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke={color ?? c.ice}
@@ -253,6 +304,13 @@ export function useUiStyles() {
           lineHeight: 40,
           letterSpacing: -1,
           marginBottom: 24,
+        },
+        compactHeading: {
+          fontFamily: tokens.font.display,
+          fontSize: 28,
+          lineHeight: 34,
+          letterSpacing: -0.8,
+          flexShrink: 1,
         },
         subheading: {
           fontFamily: tokens.font.display,

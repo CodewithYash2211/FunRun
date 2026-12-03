@@ -1,14 +1,16 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
+  useSharedValue,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { Icon, Label, type IconName } from "./ui";
-import { motion } from "./theme";
+import { brandLime, motion } from "./theme";
 import { useColors } from "./appearance";
 import { useSession } from "./session";
 
@@ -20,6 +22,54 @@ const destinations: { name: string; label: string; icon: IconName }[] = [
   { name: "crew", label: "Crew", icon: "crew" },
   { name: "you", label: "You", icon: "you" },
 ];
+function DockIcon({
+  icon,
+  selected,
+  go,
+  reduced,
+}: {
+  icon: IconName;
+  selected: boolean;
+  go: boolean;
+  reduced: boolean;
+}) {
+  const c = useColors();
+  const progress = useSharedValue(selected ? 1 : 0);
+  const scale = useSharedValue(selected ? 1.07 : 1);
+  useEffect(() => {
+    const reduceMotion = reduced ? ReduceMotion.Always : ReduceMotion.System;
+    progress.value = withTiming(selected ? 1 : 0, {
+      duration: motion.selection,
+      reduceMotion,
+    });
+    scale.value = reduced
+      ? 1
+      : withSpring(selected ? 1.07 : 1, { ...motion.spring, reduceMotion });
+  }, [progress, reduced, scale, selected]);
+  const motionStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+  const accent = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const inactive = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  return (
+    <Animated.View style={[s.iconSlot, motionStyle]}>
+      {go ? (
+        <View style={s.go}>
+          <Label style={s.goText}>GO</Label>
+        </View>
+      ) : (
+        <>
+          <Animated.View style={inactive}>
+            <Icon name={icon} color={c.secondary} />
+          </Animated.View>
+          <Animated.View style={[s.accentIcon, accent]}>
+            <Icon name={icon} color={c.lime} />
+          </Animated.View>
+        </>
+      )}
+    </Animated.View>
+  );
+}
 export function Dock({ state, navigation }: BottomTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -71,22 +121,19 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
                     canPreventDefault: true,
                   }).defaultPrevented
                 ) {
+                  if (selected) return;
                   pulse();
                   navigation.navigate(item.name);
                 }
               }}
               style={({ pressed }) => [s.item, pressed && { opacity: 0.65 }]}
             >
-              {go ? (
-                <View style={s.go}>
-                  <Label style={s.goText}>GO</Label>
-                </View>
-              ) : (
-                <Icon
-                  name={item.icon}
-                  color={selected ? c.lime : c.secondary}
-                />
-              )}
+              <DockIcon
+                icon={item.icon}
+                selected={selected}
+                go={go}
+                reduced={reduced}
+              />
             </Pressable>
           );
         })}
@@ -111,12 +158,19 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  iconSlot: {
+    width: 44,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  accentIcon: { position: "absolute", left: 11, top: 8 },
   go: {
     width: 42,
     height: 34,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#C7FF4A",
+    backgroundColor: brandLime,
     borderRadius: 16,
   },
   goText: {
