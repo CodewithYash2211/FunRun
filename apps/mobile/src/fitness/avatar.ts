@@ -5,13 +5,14 @@ import { useSession } from "../session";
 
 const bucket = "funrun-avatars";
 const urls = new Map<string, { record: AvatarRecord; expires: number }>();
-const requests = new Map<string, Promise<AvatarRecord>>();
+const requests = new Map<string, Promise<AvatarRecord | undefined>>();
 type AvatarRecord = { supported: boolean; path: string | null; uri?: string };
 let revision = 0;
 const listeners = new Set<(value: number) => void>();
 function invalidate() {
   revision++;
   urls.clear();
+  requests.clear();
   listeners.forEach((cb) => cb(revision));
 }
 
@@ -21,17 +22,16 @@ async function resolveAvatar(key: string, id: string, token: string) {
   const running = requests.get(key);
   if (running) return running;
   const generation = revision;
-  const request = (async (): Promise<AvatarRecord> => {
+  const request = (async (): Promise<AvatarRecord | undefined> => {
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(), 8000);
-    const { data, error } = await supabase!
-      .rpc("funrun_avatar_path", { p_athlete: id })
-      .setHeader("Authorization", "Bearer " + token)
-      .abortSignal(abort.signal)
-      .then((value) => {
-        clearTimeout(timeout);
-        return value;
-      });
+    const { data, error } = await Promise.resolve(
+      supabase!
+        .rpc("funrun_avatar_path", { p_athlete: id })
+        .setHeader("Authorization", "Bearer " + token)
+        .abortSignal(abort.signal),
+    ).finally(() => clearTimeout(timeout));
+    if (generation !== revision) return;
     if (error) return { supported: false, path: null };
     const path = typeof data === "string" ? data : null;
     const uri = path
@@ -39,15 +39,16 @@ async function resolveAvatar(key: string, id: string, token: string) {
           ?.signedUrl
       : undefined;
     const record = { supported: true, path, uri };
-    if (generation === revision) {
-      if (urls.size >= 100) urls.delete(urls.keys().next().value!);
-      urls.set(key, {
-        record,
-        expires: Date.now() + (path && !uri ? 15000 : 240000),
-      });
-    }
+    if (generation !== revision) return;
+    if (urls.size >= 100) urls.delete(urls.keys().next().value!);
+    urls.set(key, {
+      record,
+      expires: Date.now() + (path && !uri ? 15000 : 240000),
+    });
     return record;
-  })().finally(() => requests.delete(key));
+  })().finally(() => {
+    if (requests.get(key) === request) requests.delete(key);
+  });
   requests.set(key, request);
   return request;
 }
@@ -60,12 +61,14 @@ export function useAvatar(athlete?: string) {
     athlete && session && !demo && supabase
       ? session.user.id + ":" + athlete
       : "";
-  const [entry, set] = useState<{ key: string; record: AvatarRecord }>();
+  const scope = key ? key + ":" + revision : "";
+  const [entry, set] = useState<{ scope: string; record: AvatarRecord }>();
   const [version, change] = useState(revision);
   useEffect(() => {
-    listeners.add(change);
+    const notify = () => change((value) => value + 1);
+    listeners.add(notify);
     return () => {
-      listeners.delete(change);
+      listeners.delete(notify);
     };
   }, []);
   useEffect(() => {
@@ -74,7 +77,7 @@ export function useAvatar(athlete?: string) {
     const refresh = () =>
       void resolveAvatar(key, athlete, token)
         .then((record) => {
-          if (live) set({ key, record });
+          if (live && record) set({ scope, record });
         })
         .catch(() => {});
     refresh();
@@ -87,7 +90,7 @@ export function useAvatar(athlete?: string) {
       clearInterval(timer);
       visibility.remove();
     };
-  }, [key, athlete, token, version]);
+  }, [key, scope, athlete, token, version]);
   const refresh = useCallback(() => {
     if (key) urls.delete(key);
     change((v) => v + 1);
@@ -96,15 +99,15 @@ export function useAvatar(athlete?: string) {
     if (!key || !athlete || !token) return;
     urls.delete(key);
     return resolveAvatar(key, athlete, token).then((value) => {
-      set({ key, record: value });
-      return value.uri;
+      if (value) set({ scope, record: value });
+      return value?.uri;
     });
   };
   return {
-    record: entry?.key === key ? entry.record : undefined,
+    record: entry?.scope === scope ? entry.record : undefined,
     refresh,
     fresh,
-    scope: key,
+    scope,
   };
 }
 

@@ -5,7 +5,7 @@ import * as Location from "expo-location";
 import { router } from "expo-router";
 import { Linking, Platform } from "react-native";
 import Account from "../../app/account";
-import { permissionKey, useAuth } from "../auth";
+import { permissionKey, supabase, useAuth } from "../auth";
 import { requestOnboardingLocation } from "../onboarding-location";
 
 jest.mock("expo-location", () => ({
@@ -34,6 +34,10 @@ jest.mock("../auth", () => ({
   permissionKey: (id: string) => `funrun.permission-onboarding.v1.${id}`,
   useAuth: jest.fn(),
   supabase: {
+    auth: {
+      signUp: jest.fn(),
+      signInWithPassword: jest.fn(),
+    },
     from: () => ({
       select: () => ({
         eq: () => ({
@@ -204,4 +208,28 @@ test("a stalled native request times out and a retry reuses the same OS prompt",
   respond(permission(true));
   await expect(retry).resolves.toBe("granted");
   expect(foreground).toHaveBeenCalledTimes(1);
+});
+
+test("registration uses the same confirmation UI for a new or existing address", async () => {
+  const original = jest.mocked(useAuth).getMockImplementation()!();
+  jest.mocked(useAuth).mockReturnValue({ ...original, session: null });
+  const signup = jest.mocked(supabase!.auth.signUp);
+  const responses = [
+    { data: { user: null, session: null }, error: null },
+    {
+      data: { user: null, session: null },
+      error: { code: "user_already_exists", message: "Private backend detail" },
+    },
+  ] as Awaited<ReturnType<typeof signup>>[];
+  for (const response of responses) {
+    signup.mockResolvedValueOnce(response);
+    const screen = render(<Account />);
+    fireEvent.press(screen.getByRole("button", { name: "Create an account" }));
+    fireEvent.changeText(screen.getByLabelText("Email"), "runner@example.test");
+    fireEvent.changeText(screen.getByLabelText("Password"), "fixture-password");
+    fireEvent.press(screen.getByRole("button", { name: "Register" }));
+    await screen.findByRole("button", { name: "Confirm email" });
+    expect(screen.queryByText("Private backend detail")).toBeNull();
+    screen.unmount();
+  }
 });

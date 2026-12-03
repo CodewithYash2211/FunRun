@@ -137,11 +137,19 @@ export default function Account() {
         email: address,
         password,
       });
-      if (error) {
-        msg(error.message);
+      if (
+        error &&
+        error.code !== "user_already_exists" &&
+        error.code !== "email_exists"
+      ) {
+        msg(
+          error.status === 429
+            ? "Wait before trying again."
+            : "Could not register. Check your details and try again.",
+        );
         return;
       }
-      if (!data.session) {
+      if (!data?.session) {
         setMode("verify");
         msg(
           "Check your email for the confirmation code. If you received a link instead, confirm it and then sign in.",
@@ -154,9 +162,9 @@ export default function Account() {
       });
       if (error)
         msg(
-          error.code === "email_not_confirmed"
-            ? "Confirm your email before signing in."
-            : error.message,
+          error.status === 429
+            ? "Wait before trying again."
+            : "Could not sign in. Check your password and confirm your email.",
         );
     }
   };
