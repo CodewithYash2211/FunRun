@@ -4,7 +4,11 @@ param(
     [string]$Action = 'Fingerprint',
     [string]$OfflineDirectory,
     [ValidateSet('preview', 'production')]
-    [string]$Channel = 'preview'
+    [string]$Channel = 'production',
+    [switch]$LegacyBridge,
+    [switch]$Offline,
+    [switch]$SkipAndroidLint,
+    [string]$DependencyCache
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,7 +62,7 @@ if ($Action -eq 'Initialize') {
 }
 
 if ($Action -eq 'Fingerprint') { Show-Fingerprint; return }
-if (!(Test-Path -LiteralPath $Store -PathType Leaf) -or !(Test-Path -LiteralPath $SealedPassword -PathType Leaf)) {
+if (($Action -ne 'Gradle' -or !$LegacyBridge) -and (!(Test-Path -LiteralPath $Store -PathType Leaf) -or !(Test-Path -LiteralPath $SealedPassword -PathType Leaf))) {
     throw 'Initialize the release signing identity first.'
 }
 if ($Action -eq 'Backup') {
@@ -83,7 +87,9 @@ if ($Action -eq 'Backup') {
                 Invoke-Keytool @('-exportcert', '-alias', $Alias, '-keystore', $backup, '-storepass:env', 'FUNRUN_KEYTOOL_BACKUP_PASSWORD', '-file', $proof)
                 if ((Get-FileHash -LiteralPath $proof -Algorithm SHA256).Hash -ne (Show-Fingerprint)) { throw 'The offline copy did not match the approved certificate.' }
             } finally { Remove-Item -LiteralPath $proof }
-            'Verified encrypted offline copy. Disconnect the medium and store the passphrase separately.'
+            'Verified encrypted offline copy. Record this file SHA-256 separately from the media.'
+            Get-FileHash -LiteralPath $backup -Algorithm SHA256
+            'Disconnect the medium and store the passphrase separately.'
         } finally { $confirmation.Dispose() }
     } finally {
         $secret.Dispose()
@@ -92,26 +98,60 @@ if ($Action -eq 'Backup') {
     return
 }
 
-# Run only after the release gate permits APK assembly. Both child processes stay local.
+# Both child processes and verified test APKs stay local.
 $mobile = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../apps/mobile')).ProviderPath
-$local = Get-Content -LiteralPath $SealedPassword | ConvertTo-SecureString
+if ($LegacyBridge -and $Channel -ne 'production') { throw 'The private legacy bridge uses the bundled app only.' }
+$local = $null
 try {
-    $env:FUNRUN_ANDROID_RELEASE_KEYSTORE = $Store
-    $env:FUNRUN_ANDROID_RELEASE_PASSWORD = [System.Net.NetworkCredential]::new('', $local).Password
-    $env:FUNRUN_ANDROID_SECURE_RELEASE = '1'
+    if ($LegacyBridge) {
+        $env:FUNRUN_ANDROID_LEGACY_BRIDGE = '1'
+        $artifactName = 'FunRun-Legacy-Backup-Bridge.apk'
+        $fingerprint = 'fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c'
+    } else {
+        $local = Get-Content -LiteralPath $SealedPassword | ConvertTo-SecureString
+        $env:FUNRUN_ANDROID_RELEASE_KEYSTORE = $Store
+        $env:FUNRUN_ANDROID_RELEASE_PASSWORD = [System.Net.NetworkCredential]::new('', $local).Password
+        $env:FUNRUN_ANDROID_SECURE_RELEASE = '1'
+        $artifactName = "FunRun-Secure-Migration-$Channel.apk"
+        $fingerprint = Show-Fingerprint
+    }
     $env:FUNRUN_UPDATE_CHANNEL = $Channel
+    if ($DependencyCache) {
+        $env:FUNRUN_ANDROID_DEPENDENCY_CACHE = (Resolve-Path -LiteralPath $DependencyCache).ProviderPath
+    }
     $env:JAVA_HOME = $Java
+    if (!$env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
+    $apksigner = Get-ChildItem -LiteralPath (Join-Path $env:ANDROID_HOME 'build-tools') -Directory |
+        Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'apksigner.bat' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (!$apksigner) { throw 'Install Android SDK build-tools or set ANDROID_HOME to the existing SDK.' }
     Push-Location $mobile
     try {
         npx expo prebuild --platform android --no-install
         if ($LASTEXITCODE -ne 0) { throw 'Android prebuild failed.' }
         Push-Location android
         try {
-            .\gradlew.bat --no-daemon -I ../../../infrastructure/gradle-toolchain.init.gradle :app:assembleRelease '-PreactNativeArchitectures=arm64-v8a' '-Pkotlin.compiler.execution.strategy=in-process' '-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' --max-workers=3
+            $gradleArgs = @('--no-daemon', '-I', '../../../infrastructure/gradle-toolchain.init.gradle', ':app:assembleRelease', '-PreactNativeArchitectures=arm64-v8a', '-Pkotlin.compiler.execution.strategy=in-process', '--max-workers=3')
+            if ($Offline) { $gradleArgs += '--offline' }
+            if ($SkipAndroidLint) { $gradleArgs += @('-x', ':app:lintVitalRelease', '-x', ':app:lintVitalReportRelease') }
+            .\gradlew.bat @gradleArgs
             if ($LASTEXITCODE -ne 0) { throw 'Android release assembly failed.' }
+            $apk = Resolve-Path -LiteralPath 'app/build/outputs/apk/release/app-release.apk'
+            $verification = & $apksigner verify --print-certs $apk.ProviderPath
+            $verificationExit = $LASTEXITCODE
+            $certificates = @($verification | Select-String '\bSigner(?: #\d+)?:? certificate SHA-256 digest: ([\da-f]{64})$' |
+                ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+            if ($verificationExit -ne 0 -or $certificates.Count -ne 1 -or $certificates[0] -ne $fingerprint) {
+                throw 'The APK did not verify with the expected signing certificate.'
+            }
+            $private = Join-Path $OwnerDirectory 'migration-apks'
+            New-Item -ItemType Directory -Path $private -Force | Out-Null
+            $verifiedApk = Join-Path $private $artifactName
+            Copy-Item -LiteralPath $apk.ProviderPath -Destination $verifiedApk
+            Get-FileHash -LiteralPath $verifiedApk -Algorithm SHA256
         } finally { Pop-Location }
     } finally { Pop-Location }
 } finally {
-    $local.Dispose()
-    Remove-Item Env:FUNRUN_ANDROID_RELEASE_KEYSTORE, Env:FUNRUN_ANDROID_RELEASE_PASSWORD, Env:FUNRUN_ANDROID_SECURE_RELEASE, Env:FUNRUN_UPDATE_CHANNEL -ErrorAction SilentlyContinue
+    if ($local) { $local.Dispose() }
+    Remove-Item Env:FUNRUN_ANDROID_RELEASE_KEYSTORE, Env:FUNRUN_ANDROID_RELEASE_PASSWORD, Env:FUNRUN_ANDROID_SECURE_RELEASE, Env:FUNRUN_ANDROID_LEGACY_BRIDGE, Env:FUNRUN_UPDATE_CHANNEL, Env:FUNRUN_ANDROID_DEPENDENCY_CACHE -ErrorAction SilentlyContinue
 }

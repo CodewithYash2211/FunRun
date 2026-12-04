@@ -7,3 +7,16 @@ beforeSettings { settings ->
         }
     }
 }
+
+// Optional local copies from Google Maven and Maven Central for offline assembly.
+def dependencyCache = System.getenv('FUNRUN_ANDROID_DEPENDENCY_CACHE')
+if (dependencyCache && gradle.parent == null) {
+    gradle.beforeProject { project ->
+        def local = project.repositories.maven {
+            name = 'FunRunLocalMigrationDependencies'
+            url = project.uri(dependencyCache)
+        }
+        project.repositories.remove(local)
+        project.repositories.addFirst(local)
+    }
+}

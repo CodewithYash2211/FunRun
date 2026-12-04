@@ -2,6 +2,8 @@ const { withAppBuildGradle } = require("expo/config-plugins");
 
 const releaseCertificateSha256 =
   "4125eab7605f473eb7b89c2b56b2e9d9313e5d98375c5ce22f584b8e8dc52827";
+const bridgeCertificateSha256 =
+  "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c";
 const alias = "funrun-release";
 const signingBlock =
   /(^[ \t]*signingConfigs\s*\{[ \t]*\r?\n)(?:[ \t]*\/\/ @generated funrun signing start[\s\S]*?\/\/ @generated funrun signing end[ \t]*\r?\n)?/m;
@@ -10,11 +12,19 @@ const releaseSigning =
 const guardBlock =
   /\r?\n\/\/ @generated funrun release guard start[\s\S]*?\/\/ @generated funrun release guard end\r?\n/g;
 
-function applyReleaseSigning(source, signedCandidate) {
+function applyReleaseSigning(source, signingMode) {
   if (!signingBlock.test(source) || !releaseSigning.test(source))
     throw Error(
       "Could not find the Android release signing configuration. Review the generated Gradle file.",
     );
+  const bridge = signingMode === "bridge";
+  const signingConfig = bridge ? "debug" : "funrunRelease";
+  const allowBuild = bridge
+    ? "FUNRUN_ANDROID_LEGACY_BRIDGE"
+    : "FUNRUN_ANDROID_SECURE_RELEASE";
+  const digestExpected = bridge
+    ? bridgeCertificateSha256
+    : releaseCertificateSha256;
   const edited = source
     .replace(guardBlock, "")
     .replace(
@@ -34,7 +44,7 @@ function applyReleaseSigning(source, signedCandidate) {
         // @generated funrun signing end
 `,
     )
-    .replace(releaseSigning, "$1signingConfigs.funrunRelease");
+    .replace(releaseSigning, `$1signingConfigs.${signingConfig}`);
   return (
     edited.trimEnd() +
     `
@@ -43,25 +53,26 @@ function applyReleaseSigning(source, signedCandidate) {
 tasks.configureEach { task ->
     if (task.name in ['preReleaseBuild', 'validateSigningRelease', 'packageRelease', 'signReleaseBundle']) {
         task.doFirst {
-            if (!${signedCandidate}) {
-                throw new GradleException('Generate the dedicated FunRun native release candidate before assembling a release.')
+            if (!${signingMode !== "disabled"} || System.getenv('${allowBuild}') != '1') {
+                throw new GradleException('Use the approved local signing command for this FunRun Android build.')
             }
-            def store = System.getenv('FUNRUN_ANDROID_RELEASE_KEYSTORE')
-            def password = System.getenv('FUNRUN_ANDROID_RELEASE_PASSWORD')
-            if (!store || !password || !file(store).isFile()) {
-                throw new GradleException('The dedicated FunRun release signing identity is required.')
+            def signing = android.signingConfigs.${signingConfig}
+            def store = signing.storeFile
+            def password = signing.storePassword
+            if (!store?.isFile() || !password || !signing.keyAlias) {
+                throw new GradleException('The approved FunRun signing identity is required.')
             }
             def configuredCertificate
             try {
-                def keyStore = java.security.KeyStore.getInstance('PKCS12')
+                def keyStore = java.security.KeyStore.getInstance(signing.storeType ?: java.security.KeyStore.defaultType)
                 file(store).withInputStream { keyStore.load(it, password.toCharArray()) }
-                if (!keyStore.isKeyEntry('${alias}')) throw new IllegalArgumentException()
-                configuredCertificate = keyStore.getCertificate('${alias}').encoded
+                if (!keyStore.isKeyEntry(signing.keyAlias)) throw new IllegalArgumentException()
+                configuredCertificate = keyStore.getCertificate(signing.keyAlias).encoded
             } catch (Exception ignored) {
                 throw new GradleException('Could not verify the FunRun release identity.')
             }
             def digest = java.security.MessageDigest.getInstance('SHA-256').digest(configuredCertificate).encodeHex().toString()
-            if (digest != '${releaseCertificateSha256}') {
+            if (digest != '${digestExpected}') {
                 throw new GradleException('The configured certificate does not match the approved FunRun release identity.')
             }
         }
@@ -72,7 +83,7 @@ tasks.configureEach { task ->
   );
 }
 
-const withReleaseSigning = (config, signedCandidate) =>
+const withReleaseSigning = (config, signingMode) =>
   withAppBuildGradle(config, (mod) => {
     if (mod.modResults.language !== "groovy")
       throw Error(
@@ -80,7 +91,7 @@ const withReleaseSigning = (config, signedCandidate) =>
       );
     mod.modResults.contents = applyReleaseSigning(
       mod.modResults.contents,
-      signedCandidate,
+      signingMode,
     );
     return mod;
   });
@@ -88,5 +99,6 @@ const withReleaseSigning = (config, signedCandidate) =>
 module.exports = {
   applyReleaseSigning,
   releaseCertificateSha256,
+  bridgeCertificateSha256,
   withReleaseSigning,
 };

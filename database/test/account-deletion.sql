@@ -12,7 +12,7 @@ declare
   rival uuid := 'd0000000-0000-4000-8000-000000000002';
   friend uuid := 'd0000000-0000-4000-8000-000000000003';
   spectator uuid := 'd0000000-0000-4000-8000-000000000004';
-  g geometry := st_multigeomfromtext('MULTIPOLYGON(((10 10,10.1 10,10.1 10.1,10 10.1,10 10)))',4326);
+  g geometry := st_geomfromtext('MULTIPOLYGON(((10 10,10.1 10,10.1 10.1,10 10.1,10 10)))',4326);
   released uuid;
   protected uuid;
   reserved uuid;

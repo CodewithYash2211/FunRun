@@ -6,15 +6,23 @@ import {
 } from "expo/config-plugins";
 import brand from "../../packages/shared/brand.json";
 const { withReleaseSigning } = require("./plugins/withReleaseSigning.cjs") as {
-  withReleaseSigning: ConfigPlugin<boolean>;
+  withReleaseSigning: ConfigPlugin<"dedicated" | "bridge" | "disabled">;
 };
 
 const projectId = "160f1724-a504-415f-b959-e1b9b1a7af92";
 const updateChannel = process.env.FUNRUN_UPDATE_CHANNEL ?? "production";
 const signedCandidate = process.env.FUNRUN_ANDROID_SECURE_RELEASE === "1";
+const legacyBridge = process.env.FUNRUN_ANDROID_LEGACY_BRIDGE === "1";
+if (signedCandidate && legacyBridge) {
+  throw new Error("Choose exactly one FunRun Android signing mode.");
+}
 if (updateChannel !== "preview" && updateChannel !== "production") {
   throw new Error("FUNRUN_UPDATE_CHANNEL must be preview or production.");
 }
+const previewCertificate =
+  signedCandidate && updateChannel === "preview"
+    ? process.env.FUNRUN_OTA_PREVIEW_CERTIFICATE
+    : undefined;
 
 const withMapboxPublicToken: ConfigPlugin = (config) =>
   withStringsXml(config, (config) => {
@@ -42,10 +50,16 @@ const config: ExpoConfig = {
   // Bump the runtime and rebuild whenever the native contract changes.
   runtimeVersion: signedCandidate ? "1.0.2-native.2" : "1.0.2-native.1",
   updates: {
-    enabled: !signedCandidate || updateChannel === "preview",
+    enabled: (!signedCandidate && !legacyBridge) || !!previewCertificate,
     url: `https://u.expo.dev/${projectId}`,
     checkAutomatically: "NEVER",
     requestHeaders: { "expo-channel-name": updateChannel },
+    ...(previewCertificate
+      ? {
+          codeSigningCertificate: previewCertificate,
+          codeSigningMetadata: { keyid: "main", alg: "rsa-v1_5-sha256" },
+        }
+      : {}),
   },
   extra: { eas: { projectId } },
   orientation: "portrait",
@@ -97,5 +111,5 @@ const config: ExpoConfig = {
 };
 export default withReleaseSigning(
   withMapboxPublicToken(config),
-  signedCandidate,
+  signedCandidate ? "dedicated" : legacyBridge ? "bridge" : "disabled",
 );

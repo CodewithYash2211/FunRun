@@ -1,5 +1,13 @@
 # Progress
 
+## Task 014D signing migration verification
+
+- Implemented. Private legacy bridge and dedicated signing modes with certificate checks. The bridge and secure production candidate use their bundles. Secure preview requires a separate OTA verification certificate.
+- Tested. Forward grant and rollback passed on isolated PostgreSQL, where the defense Cron job also ran. Hosted disposable accounts verified profiles, avatars, social authorization, guest access and encrypted backup isolation. Workspace TypeScript, lint and 90 tests passed. Both private ARM64 APKs passed signature and embedded configuration checks.
+- In progress. Device verification awaits the disposable Android rehearsal.
+- Blocked. Hosted SQL deployment and signed preview publication require separate owner approval. The native PostGIS route-clipping assertion fails before and after the grant, while the PGlite suite passes.
+- Planned. Owner-controlled offline keystore backup and recovery drill, followed by the disposable Android rehearsal in the Task 014D report.
+
 ## Task 005 Phase A
 
 - Implemented. Fresh GPS start checks, one-second native sampling requests, timestamped pause boundaries, bounded finish-time fix recovery, and separate drawable paths across gaps. Raw fixes within recording windows stay local.

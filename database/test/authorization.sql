@@ -29,12 +29,19 @@ begin
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claim.sub',a::text,true);
-  insert into public.profiles(id,display_name) values(a,'Athlete A');
   begin
     insert into public.profiles(id,display_name) values(b,'Other');
     raise exception 'Cross-account insert permitted';
   exception when insufficient_privilege then null;
   end;
+  begin
+    insert into public.profiles(id,display_name,avatar_path) values(a,'Overwide',a||'/1234-abcd.jpg');
+    raise exception 'Unapproved avatar column insert permitted';
+  exception when insufficient_privilege then null;
+  end;
+  insert into public.profiles(id,display_name) values(a,'Athlete A');
+  if not exists(select 1 from public.profiles where id=a and created_at is not null and avatar_path is null)
+     then raise exception 'Server defaults were not assigned on normal profile creation'; end if;
   begin
     insert into public.profiles(id,display_name,created_at) values(a,'Overwide',now());
     raise exception 'Unapproved profile column insert permitted';
