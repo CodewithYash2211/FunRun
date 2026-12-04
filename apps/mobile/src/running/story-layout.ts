@@ -4,6 +4,8 @@ export const storyTemplates = [
   "Morning Diary",
   "Run Club",
   "Clean Overlay",
+  "After Hours",
+  "The Editorial",
 ] as const;
 export type StoryTemplate = (typeof storyTemplates)[number];
 export type StoryStat =
@@ -22,7 +24,9 @@ export interface StoryOptions {
   photoCrop?: "Horizontal" | "Vertical";
   filter: "Natural" | "Warm" | "Monochrome";
   placement: "Default" | "Higher" | "Lower";
-  ink: "White" | "Black";
+  ink: "Auto" | "White" | "Black";
+  overlaySize: "Compact" | "Regular" | "Large";
+  transparent: boolean;
   show: Record<StoryStat, boolean>;
 }
 
@@ -31,7 +35,9 @@ export const newStoryOptions = (): StoryOptions => ({
   photoAnchor: "Center",
   filter: "Natural",
   placement: "Default",
-  ink: "White",
+  ink: "Auto",
+  overlaySize: "Regular",
+  transparent: false,
   show: {
     distance: true,
     moving: true,
@@ -43,6 +49,17 @@ export const newStoryOptions = (): StoryOptions => ({
     achievement: false,
   },
 });
+
+export function storyBackground(
+  template: StoryTemplate,
+  transparent: boolean,
+  supportsAlpha: boolean,
+): "photo" | "paper" | "transparent" {
+  if (template === "The Editorial") return "paper";
+  if (template === "Clean Overlay" && supportsAlpha && transparent)
+    return "transparent";
+  return "photo";
+}
 
 export function storyRoutePaths(
   lines: Sample[][],

@@ -18,6 +18,7 @@ import { StoryCanvas } from "../src/running/StoryCanvas";
 import { storyFonts } from "../src/running/story-fonts";
 import {
   newStoryOptions,
+  storyBackground,
   storyTemplates,
   type StoryOptions,
   type StoryStat,
@@ -81,6 +82,18 @@ export default function StoryStudio() {
   const [message, msg] = useState("");
   const working = useRef(false);
   const canvas = useRef<View>(null);
+  const background = storyBackground(
+    template,
+    options.transparent,
+    Platform.OS === "web",
+  );
+  const photo = background === "photo" ? options.photo : undefined;
+  const canExport = background !== "photo" || (!!photo && readyPhoto === photo);
+  const photoControls = background === "photo";
+  const studioTools = photoControls
+    ? tools
+    : (["Text", "Stats", "Route"] as const);
+  const activeTool = tool === "Photo" && !photoControls ? "Text" : tool;
   const routeAvailable =
     !!result && drawableRouteLines(result.lines).length > 0;
   const cropPositions =
@@ -88,9 +101,23 @@ export default function StoryStudio() {
       ? (["Left", "Center", "Right"] as const)
       : (["Top", "Center", "Bottom"] as const);
   const set = (values: Partial<StoryOptions>) =>
-    edit({ owner, id, options: { ...options, ...values } });
+    edit((current) => ({
+      owner,
+      id,
+      options: {
+        ...(current.owner === owner && current.id === id
+          ? current.options
+          : newStoryOptions()),
+        ...values,
+      },
+    }));
   const setStat = (stat: StoryStat, on: boolean) =>
     set({ show: { ...options.show, [stat]: on } });
+  const selectTemplate = (next: StoryTemplate) => {
+    if (next === template) return;
+    setReadyPhoto(undefined);
+    choose(next);
+  };
   const perform = async (action: () => Promise<void>) => {
     if (working.current) return;
     working.current = true;
@@ -109,8 +136,6 @@ export default function StoryStudio() {
     void perform(async () => {
       const selection = await Picker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsEditing: Platform.OS !== "web",
-        aspect: [9, 16],
         quality: 1,
       });
       const asset = selection.canceled ? undefined : selection.assets[0];
@@ -135,6 +160,7 @@ export default function StoryStudio() {
       });
       if (Platform.OS === "web" && !file.base64)
         throw Error("Could not prepare this photo for export.");
+      const aspect = asset.width / asset.height;
       set({
         photo:
           Platform.OS === "web"
@@ -142,7 +168,11 @@ export default function StoryStudio() {
             : file.uri,
         photoAnchor: "Center",
         photoCrop:
-          asset.width / asset.height > 9 / 16 ? "Horizontal" : "Vertical",
+          Math.abs(aspect - 9 / 16) < 0.002
+            ? undefined
+            : aspect > 9 / 16
+              ? "Horizontal"
+              : "Vertical",
       });
     });
   const toggle = (stat: StoryStat) => (
@@ -172,18 +202,44 @@ export default function StoryStudio() {
       >
         {activity && result ? (
           <>
-            <Button
-              label={options.photo ? "Replace photo" : "Choose photo"}
-              onPress={pickPhoto}
-              disabled={busy}
-              secondary={!!options.photo}
-            />
-            <Segmented
-              options={storyTemplates}
-              value={template}
-              onChange={choose}
-            />
-            {!options.photo ? (
+            <Surface>
+              <Label>Featured template</Label>
+              <Button
+                label="Run Club"
+                onPress={() => selectTemplate("Run Club")}
+                secondary={template !== "Run Club"}
+              />
+              <Segmented
+                options={storyTemplates.filter((name) => name !== "Run Club")}
+                value={template}
+                onChange={selectTemplate}
+              />
+            </Surface>
+            {template === "Clean Overlay" && Platform.OS === "web" && (
+              <Row
+                title="Transparent PNG"
+                trailing={
+                  <Switch
+                    accessibilityLabel="Transparent PNG"
+                    value={options.transparent}
+                    trackColor={{ false: c.line, true: c.lime }}
+                    onValueChange={(transparent) => {
+                      setReadyPhoto(undefined);
+                      set({ transparent });
+                    }}
+                  />
+                }
+              />
+            )}
+            {photoControls && (
+              <Button
+                label={photo ? "Replace photo" : "Choose photo"}
+                onPress={pickPhoto}
+                disabled={busy}
+                secondary={!!photo}
+              />
+            )}
+            {photoControls && !photo ? (
               <Notice
                 icon="photo"
                 title="Start with a photo from your activity"
@@ -210,18 +266,26 @@ export default function StoryStudio() {
                   }}
                 >
                   <StoryCanvas
+                    key={template}
                     ref={canvas}
                     template={template}
                     options={options}
+                    background={background}
                     mode={activity.mode}
                     started={activity.started}
                     result={result}
                     units={units}
                     receipt={receipt}
                     badge={badge}
-                    onPhotoLoad={() => setReadyPhoto(options.photo)}
+                    onPhotoLoad={() => setReadyPhoto(photo)}
                   />
                 </View>
+                {photo && !canExport && (
+                  <Notice
+                    title="Preparing photo"
+                    detail="If the preview stays blank, choose another photo."
+                  />
+                )}
                 <Button
                   label={
                     Platform.OS === "web"
@@ -229,24 +293,32 @@ export default function StoryStudio() {
                       : "Share story image"
                   }
                   loading={busy}
-                  disabled={readyPhoto !== options.photo}
+                  disabled={!canExport}
                   onPress={() =>
                     void perform(async () => {
-                      if (!canvas.current || readyPhoto !== options.photo)
+                      if (!canvas.current || !canExport)
                         throw Error("The photo is still loading.");
                       await shareCard(canvas.current);
                     })
                   }
                 />
-                <Segmented options={tools} value={tool} onChange={open} />
-                {tool === "Photo" && (
+                <Segmented
+                  options={studioTools}
+                  value={activeTool}
+                  onChange={open}
+                />
+                {activeTool === "Photo" && (
                   <Surface>
-                    <Label>Crop position</Label>
-                    <Segmented
-                      options={cropPositions}
-                      value={options.photoAnchor}
-                      onChange={(photoAnchor) => set({ photoAnchor })}
-                    />
+                    {options.photoCrop && (
+                      <>
+                        <Label>Crop position</Label>
+                        <Segmented
+                          options={cropPositions}
+                          value={options.photoAnchor}
+                          onChange={(photoAnchor) => set({ photoAnchor })}
+                        />
+                      </>
+                    )}
                     <Label>Photo treatment</Label>
                     <Segmented
                       options={["Natural", "Warm", "Monochrome"]}
@@ -259,7 +331,7 @@ export default function StoryStudio() {
                     />
                   </Surface>
                 )}
-                {tool === "Text" && (
+                {activeTool === "Text" && (
                   <Surface>
                     <Field
                       accessibilityLabel="Personal caption"
@@ -270,19 +342,33 @@ export default function StoryStudio() {
                     />
                     <Label>Text color</Label>
                     <Segmented
-                      options={["White", "Black"]}
+                      options={["Auto", "White", "Black"]}
                       value={options.ink}
                       onChange={(ink) => set({ ink })}
                     />
-                    <Label>Metric position</Label>
+                    <Label>
+                      {template === "Clean Overlay"
+                        ? "Overlay position"
+                        : "Text position"}
+                    </Label>
                     <Segmented
                       options={["Higher", "Default", "Lower"]}
                       value={options.placement}
                       onChange={(placement) => set({ placement })}
                     />
+                    {template === "Clean Overlay" && (
+                      <>
+                        <Label>Overlay size</Label>
+                        <Segmented
+                          options={["Compact", "Regular", "Large"]}
+                          value={options.overlaySize}
+                          onChange={(overlaySize) => set({ overlaySize })}
+                        />
+                      </>
+                    )}
                   </Surface>
                 )}
-                {tool === "Stats" && (
+                {activeTool === "Stats" && (
                   <Surface>
                     {toggle("distance")}
                     {toggle("moving")}
@@ -293,7 +379,7 @@ export default function StoryStudio() {
                     {badge?.date !== undefined && toggle("achievement")}
                   </Surface>
                 )}
-                {tool === "Route" && (
+                {activeTool === "Route" && (
                   <Surface>
                     {routeAvailable ? (
                       <>
