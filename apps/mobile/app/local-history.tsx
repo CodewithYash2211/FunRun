@@ -6,6 +6,7 @@ import { Button, Label, Page } from "../src/ui";
 import { useColors } from "../src/appearance";
 import { useFitness } from "../src/fitness/use-fitness";
 import { usePreferences } from "../src/fitness/preferences";
+import { ExportButton } from "../src/running/export-button";
 import { ActivityRow, Field, Section, Tabs } from "../src/fitness/ui";
 
 export default function LocalHistory() {
@@ -20,6 +21,7 @@ export default function LocalHistory() {
   const [sort, setSort] = useState<"Newest" | "Oldest" | "Distance">("Newest");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(15);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const filtered = facts.filter(
     ({ a }) =>
       (type === "All" || a.mode === type) &&
@@ -63,6 +65,8 @@ export default function LocalHistory() {
               <Label>Could not load activities.</Label>
             ) : !loaded ? (
               <Label>Loading activities…</Label>
+            ) : exportNotice ? (
+              <Label>{exportNotice}</Label>
             ) : !filtered.length ? (
               <Label>
                 {facts.length
@@ -79,7 +83,18 @@ export default function LocalHistory() {
                 group = month;
                 return heading ? (
                   <Section key={item.a.id} title={month}>
-                    <ActivityRow item={item} units={units} archive={archive} />
+                    <ActivityRow
+                      item={item}
+                      units={units}
+                      archive={archive}
+                      action={
+                        <ExportButton
+                          activity={item.a}
+                          compact
+                          onStatus={setExportNotice}
+                        />
+                      }
+                    />
                   </Section>
                 ) : (
                   <ActivityRow
@@ -87,6 +102,13 @@ export default function LocalHistory() {
                     item={item}
                     units={units}
                     archive={archive}
+                    action={
+                      <ExportButton
+                        activity={item.a}
+                        compact
+                        onStatus={setExportNotice}
+                      />
+                    }
                   />
                 );
               })

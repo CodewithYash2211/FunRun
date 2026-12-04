@@ -27,6 +27,8 @@ Activities are private by default. Friend sharing publishes an optional statisti
 
 The Android app supports a start countdown, GPS route recording with pause and resume, screen-off recording, local history and native story-image sharing. The notification inbox covers friend requests, territory events, deadline reminders and achievements.
 
+Saved activities can be exported as **GPX 1.1** files from Activity history and saved activity details — on Android/iOS through the native share sheet, and on web as a file download. Export is local-first: the file is generated on the device and only leaves it when you share it.
+
 v1.0.1 keeps GPS readiness current through setup and countdown. Pause and Resume use separate measured recording windows, so movement during a pause contributes zero distance, moving time or territory progress. The live **Avg. pace** display waits until enough movement has been measured.
 
 v1.0.2 opens Home once you grant foreground location permission during onboarding, including approximate location. Run and Walk still require a fresh GPS fix within 20 metres.

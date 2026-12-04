@@ -20,6 +20,7 @@ import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
 import { useColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
 import { shareCard } from "../src/running/activity-share";
+import { ExportButton } from "../src/running/export-button";
 import { StoryCard } from "../src/running/StoryCard";
 import { useConquest } from "../src/conquest/context";
 import { CaptureSummary, ChallengeSetup } from "../src/conquest/ui";
@@ -129,6 +130,7 @@ export default function RecordActivity() {
   const [startStatus, setStartStatus] = useState("");
   const [deleteSaved, setDeleteSaved] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const countdownController = useRef<AbortController>(null);
   const checkingPermissions = useRef(false);
   const [foreground, setForeground] = useState(
@@ -1066,6 +1068,12 @@ export default function RecordActivity() {
                     })
                   }
                 />
+                <Label>
+                  GPX export includes your exact recorded coordinates and
+                  timestamps. It shares a file with apps you choose.
+                </Label>
+                <ExportButton activity={a} onStatus={setExportNotice} />
+                {exportNotice && <Label>{exportNotice}</Label>}
                 {!fromArchive && social.social && (
                   <>
                     <Label>

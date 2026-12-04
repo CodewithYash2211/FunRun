@@ -349,10 +349,12 @@ export function ActivityRow({
   item,
   units,
   archive = false,
+  action,
 }: {
   item: Fact;
   units: Units;
   archive?: boolean;
+  action?: React.ReactNode;
 }) {
   const c = useColors();
   const { a, m } = item;
@@ -407,6 +409,7 @@ export function ActivityRow({
           {paceLabel(m.pace, units)}
         </Label>
       </View>
+      {action}
       <Icon name="arrow" color={c.secondary} />
     </Pressable>
   );

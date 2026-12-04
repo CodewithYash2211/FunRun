@@ -1,5 +1,25 @@
 # Verification record
 
+## Task 012 — GPX export
+
+Mobile tests now total 100 across 15 suites (previously 59 across 11). New suites: `gpx.test.tsx` (serializer), `gpx-export.test.tsx` (native platform), `gpx-web-export.test.tsx` (web platform), `gpx-ui.test.tsx` (export control and activity-row action).
+
+| Check | Actual result |
+| --- | --- |
+| TypeScript (all workspaces) | PASS |
+| ESLint | PASS |
+| Mobile Jest | PASS: 100 tests, 15 suites |
+| API tests | PASS: 6/6 |
+| API build | PASS |
+| `expo install --check` | PASS: dependencies up to date |
+| `expo-doctor` | PASS: 20/20 |
+| `npm audit` | 10 vulnerabilities (3 moderate, 6 high, 1 critical) — unchanged from baseline; no new advisories introduced |
+| GPX 1.1 schema validation | PASS: 4 synthetic GPX files (single run, multi-segment walk with Unicode name, GPS-gap split, elevation variants) validate against the official topografix gpx.xsd via xmllint |
+| Web export | Verified by unit tests (Blob MIME type, download filename, object-URL lifecycle) |
+| Native export | Unit-verified (temp file write, share-sheet call with GPX MIME type/UTI, stale-file cleanup). **Physical Android/iOS sharing not yet verified on a device** |
+
+GPX export is local-first and generates the file on-device from saved activity points. It does not upload data or alter recording, territory, backend, or database behavior.
+
 ## Task 003 running-first update
 
 Task 003 separates synthetic metric tests, mocked persistence tests, web layout checks, native config generation, SDK diagnostics, and physical outdoor verification. See TASK_003_REPORT.md for exact device steps and remaining verification.
