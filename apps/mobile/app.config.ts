@@ -5,9 +5,13 @@ import {
   type ConfigPlugin,
 } from "expo/config-plugins";
 import brand from "../../packages/shared/brand.json";
+const { withReleaseSigning } = require("./plugins/withReleaseSigning.cjs") as {
+  withReleaseSigning: ConfigPlugin<boolean>;
+};
 
 const projectId = "160f1724-a504-415f-b959-e1b9b1a7af92";
 const updateChannel = process.env.FUNRUN_UPDATE_CHANNEL ?? "production";
+const signedCandidate = process.env.FUNRUN_ANDROID_SECURE_RELEASE === "1";
 if (updateChannel !== "preview" && updateChannel !== "production") {
   throw new Error("FUNRUN_UPDATE_CHANNEL must be preview or production.");
 }
@@ -36,8 +40,9 @@ const config: ExpoConfig = {
   scheme: brand.scheme,
   version: "1.0.2",
   // Bump the runtime and rebuild whenever the native contract changes.
-  runtimeVersion: "1.0.2-native.1",
+  runtimeVersion: signedCandidate ? "1.0.2-native.2" : "1.0.2-native.1",
   updates: {
+    enabled: !signedCandidate || updateChannel === "preview",
     url: `https://u.expo.dev/${projectId}`,
     checkAutomatically: "NEVER",
     requestHeaders: { "expo-channel-name": updateChannel },
@@ -77,7 +82,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
   android: {
     package: "com.funrun.mobile",
-    versionCode: 2,
+    versionCode: signedCandidate ? 3 : 2,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: "../../assets/branding/funrun-adaptive-foreground.png",
@@ -90,4 +95,7 @@ const config: ExpoConfig = {
     favicon: "../../assets/branding/funrun-favicon.png",
   },
 };
-export default withMapboxPublicToken(config);
+export default withReleaseSigning(
+  withMapboxPublicToken(config),
+  signedCandidate,
+);

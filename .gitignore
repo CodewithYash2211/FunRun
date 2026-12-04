@@ -164,6 +164,7 @@ private-data/
 credentials/
 *.keystore
 *.p12
+*.dpapi
 *.mobileprovision
 artifacts/
 
