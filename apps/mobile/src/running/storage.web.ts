@@ -41,6 +41,26 @@ export async function history(): Promise<Activity[]> {
     .filter((row) => row.status === "saved")
     .sort((a, b) => b.started - a.started);
 }
+
+export async function insertRestored(activities: Activity[]) {
+  const db = await database();
+  return new Promise<number>((resolve, reject) => {
+    const tx = db.transaction("activities", "readwrite");
+    const store = tx.objectStore("activities");
+    let inserted = 0;
+    tx.oncomplete = () => resolve(inserted);
+    tx.onabort = () => reject(Error("Could not restore local activities."));
+    for (const a of activities) {
+      const key = "saved:" + a.id;
+      const existing = store.getKey(key);
+      existing.onsuccess = () => {
+        if (existing.result !== undefined) return;
+        const added = store.add(a, key);
+        added.onsuccess = () => inserted++;
+      };
+    }
+  });
+}
 export async function removeAccountActivities(owner: string) {
   const db = await database();
   return new Promise<void>((resolve, reject) => {

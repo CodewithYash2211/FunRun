@@ -45,6 +45,7 @@ export function eligibleActivities(facts: Fact[], owner: string, now: number) {
   for (const { a } of facts) {
     if (
       eligible.has(a.id) ||
+      a.restored ||
       a.status !== "saved" ||
       activityOwner(a) !== owner ||
       (a.mode !== "Run" && a.mode !== "Walk") ||

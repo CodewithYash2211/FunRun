@@ -29,6 +29,7 @@ export interface Activity {
   background: boolean;
   sync: "local";
   owner?: string | null;
+  restored?: true;
   gameplay?: Participation;
   metrics?: Omit<ReturnType<typeof statistics>, "lines">;
 }

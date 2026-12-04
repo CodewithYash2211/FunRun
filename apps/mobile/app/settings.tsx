@@ -487,6 +487,10 @@ function ActivityData({
   return (
     <Surface>
       <Button
+        label="Encrypted activity backup"
+        onPress={() => router.push("/activity-backup")}
+      />
+      <Button
         label="Export activity statistics"
         secondary
         disabled={!facts.length}

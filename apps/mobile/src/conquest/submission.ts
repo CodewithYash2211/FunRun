@@ -39,6 +39,7 @@ export async function syncActivity(
   persist: (receipt: GameplayReceipt) => Promise<void>,
 ) {
   if (
+    activity.restored ||
     activity.gameplay?.actor !== actor ||
     (activity.status !== "finishing" && activity.status !== "saved")
   )

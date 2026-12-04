@@ -31,6 +31,28 @@ export async function history() {
   ).map((row) => JSON.parse(row.data) as Activity);
 }
 let queue: Promise<unknown> = Promise.resolve();
+
+export function insertRestored(activities: Activity[]) {
+  const job = queue.then(async () => {
+    const database = await db();
+    let inserted = 0;
+    await database.withExclusiveTransactionAsync(async (tx) => {
+      await tx.execAsync("PRAGMA busy_timeout=5000");
+      for (const a of activities) {
+        const result = await tx.runAsync(
+          "INSERT INTO activities (id,status,data) VALUES (?,'saved',?) ON CONFLICT(id) DO NOTHING",
+          a.id,
+          JSON.stringify(a),
+        );
+        inserted += result.changes;
+      }
+    });
+    return inserted;
+  });
+  queue = job.catch(() => undefined);
+  return job;
+}
+
 export function removeAccountActivities(owner: string) {
   const job = queue.then(async () => {
     await (
