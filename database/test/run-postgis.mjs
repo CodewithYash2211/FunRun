@@ -26,6 +26,8 @@ try {
     create function auth.uid() returns uuid language sql stable
     as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   `);
+  const forward = "database/migrations/202612030012_profile_insert_scope.sql";
+  const rollback = "database/rollback/202612030012_profile_insert_scope.sql";
   for (const file of [
     "database/migrations/202611270004_profiles.sql",
     "database/migrations/202611290005_territory_geometry.sql",
@@ -34,6 +36,11 @@ try {
     "database/migrations/202611300009_private_avatars.sql",
     "database/migrations/202611300010_account_deletion.sql",
     "database/migrations/202611300011_community_challenges.sql",
+    forward,
+    "database/test/authorization.sql",
+    rollback,
+    "database/test/profile-grant-rollback.sql",
+    forward,
     "database/test/territory.sql",
     "database/test/social.sql",
     "database/test/avatars.sql",

@@ -162,3 +162,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Private release signing migration review and staging checks for database grant tightening.
 - Blocked. The production release requires owner approval of a native signing migration and physical verification of activity preservation.
 - Planned. Validate a dedicated signer, native session protection, Auth policy and private reporting, and run the complete hosted A/B and Android acceptance passes. [Security overview](SECURITY_OVERVIEW.md)
+
+## Tasks 014B and 014C signing, transfer and database review
+
+- Implemented. Generated the dedicated local release signing identity, added a certificate-pinned Gradle guard, built account-scoped encrypted backup and restore, and prepared the profile INSERT migration and rollback.
+- Tested. The disposable browser transfer verified account isolation, integrity, exact recording windows, scoped preferences and duplicate prevention. The PostGIS suites verified the proposed grant, rollback and reviewed RPC boundaries. Read-only hosted checks verified the active defense Cron, current grant and guest access.
+- In progress. Owner custody of a verified encrypted offline key copy and physical verification of the transfer between Android installations.
+- Blocked. Production rollout awaits a supported bridge delivery, device acceptance and explicit approval. The proposed Supabase migration also awaits separate approval.
+- Planned. Verify physical GPS and rollback on the private signed candidate and repeat hosted authorization with disposable staging accounts. [Signing migration and Advisor report](TASK_014B_SIGNING_MIGRATION_REPORT.md)
