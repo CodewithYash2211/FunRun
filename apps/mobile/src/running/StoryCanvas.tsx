@@ -1,212 +1,262 @@
 import React, { forwardRef } from "react";
 import { View } from "react-native";
 import Svg, {
-  Circle,
+  Defs,
+  FeColorMatrix,
+  Filter,
   G,
   Image,
   Line,
+  LinearGradient,
   Path,
   Polyline,
   Rect,
+  Stop,
   Text as SvgText,
+  TSpan,
 } from "react-native-svg";
 import type { GameplayReceipt } from "@funrun/shared";
-import { formatArea, territoryOutline } from "../conquest/geometry";
+import { formatArea } from "../conquest/geometry";
 import type { Achievement } from "../fitness/achievements";
 import { metersPerUnit, paceLabel, type Units } from "../fitness/model";
 import { wordmarkLimePath, wordmarkWhitePath } from "../splash-art";
-import { clock, type Mode, type statistics } from "./model";
+import type { Mode, statistics } from "./model";
 import {
   storyRoutePaths,
   type StoryOptions,
   type StoryTemplate,
 } from "./story-layout";
 
-type Box = { x: number; y: number; width: number; height: number };
-type Direction = {
-  paper: string;
-  text: string;
-  muted: string;
-  accent: string;
-  font: string;
-  x: number;
-  center?: boolean;
-  metric: number;
-  metricSize: number;
-  minor: number;
-  route: Box;
-  photo?: Box;
-};
-const directions: Record<StoryTemplate, Direction> = {
-  "Street Running": {
-    paper: "#101721",
-    text: "#F7F4E9",
-    muted: "#C5C8CB",
-    accent: "#CBF269",
-    font: "sans-serif",
-    x: 29,
-    metric: 285,
-    metricSize: 74,
-    minor: 512,
-    route: { x: 32, y: 348, width: 290, height: 121 },
-    photo: { x: 0, y: 0, width: 360, height: 185 },
+const sans = "Manrope_500Medium";
+const strong = "Manrope_700Bold";
+const diary = "FunRunDiary";
+const club = "FunRunClub";
+const width = 288;
+const storyStyles = {
+  "Morning Diary": {
+    y: 366,
+    title: diary,
+    size: 78,
+    hero: 90,
+    gap: 41,
+    shade: "#21190F",
   },
-  "Morning Miles": {
-    paper: "#F2E5D6",
-    text: "#402D23",
-    muted: "#6C5142",
-    accent: "#97513A",
-    font: "serif",
-    x: 180,
-    center: true,
-    metric: 388,
-    metricSize: 70,
-    minor: 531,
-    route: { x: 102, y: 443, width: 156, height: 48 },
-    photo: { x: 38, y: 69, width: 284, height: 226 },
+  "Run Club": {
+    y: 132,
+    title: club,
+    size: 108,
+    hero: 115,
+    gap: 31,
+    shade: "#111614",
   },
-  Editorial: {
-    paper: "#EAEBE4",
-    text: "#1B221E",
-    muted: "#474F48",
-    accent: "#526144",
-    font: "sans-serif",
-    x: 27,
-    metric: 183,
-    metricSize: 72,
-    minor: 511,
-    route: { x: 81, y: 332, width: 230, height: 142 },
-    photo: { x: 75, y: 265, width: 255, height: 208 },
+  "Clean Overlay": {
+    y: 386,
+    title: strong,
+    size: 52,
+    hero: 75,
+    gap: 29,
+    shade: "#16191A",
   },
-  "The Route": {
-    paper: "#172B32",
-    text: "#E9FAEF",
-    muted: "#BCD4C4",
-    accent: "#94EBBE",
-    font: "monospace",
-    x: 180,
-    center: true,
-    metric: 486,
-    metricSize: 52,
-    minor: 540,
-    route: { x: 54, y: 169, width: 252, height: 230 },
+  "After Hours": {
+    y: 364,
+    title: sans,
+    size: 70,
+    hero: 90,
+    gap: 30,
+    shade: "#101620",
   },
-  "Ground Claimed": {
-    paper: "#18261D",
-    text: "#F0F5DC",
-    muted: "#CCD7C2",
-    accent: "#D5EF7C",
-    font: "sans-serif",
-    x: 30,
-    metric: 451,
-    metricSize: 54,
-    minor: 514,
-    route: { x: 225, y: 289, width: 87, height: 82 },
+  "The Editorial": {
+    y: 188,
+    title: club,
+    size: 128,
+    hero: 156,
+    gap: 41,
+    shade: "#19241F",
   },
-  Milestone: {
-    paper: "#232039",
-    text: "#F4EAF8",
-    muted: "#E1D1E3",
-    accent: "#E0BDF7",
-    font: "serif",
-    x: 180,
-    center: true,
-    metric: 435,
-    metricSize: 57,
-    minor: 530,
-    route: { x: 239, y: 361, width: 79, height: 61 },
-  },
-};
+} satisfies Record<
+  StoryTemplate,
+  {
+    y: number;
+    title: string;
+    size: number;
+    hero: number;
+    gap: number;
+    shade: string;
+  }
+>;
+
+function captionLines(value: string) {
+  const text = Array.from(value.trim().replace(/\s+/g, " ")).slice(0, 50);
+  if (text.length <= 26) return [text.join("")].filter(Boolean);
+  const space = text.slice(0, 27).lastIndexOf(" ");
+  const split = space > 12 ? space : 26;
+  return [
+    text.slice(0, split).join(""),
+    text.slice(split).join("").trimStart(),
+  ];
+}
+
+function captionSize(value: string, preferred: number) {
+  const ems = Array.from(value).reduce(
+    (width, char) => width + (/[^\u0020-\u007e]|[MW@]/u.test(char) ? 1 : 0.65),
+    0,
+  );
+  return Math.min(preferred, width / Math.max(1, ems));
+}
+
+function movingTime(seconds: number) {
+  const whole = Math.floor(seconds);
+  if (whole < 3600)
+    return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+  return (
+    Math.floor(whole / 3600) +
+    ":" +
+    String(Math.floor(whole / 60) % 60).padStart(2, "0") +
+    ":" +
+    String(whole % 60).padStart(2, "0")
+  );
+}
+
+function croppedAxis(anchor: StoryOptions["photoAnchor"]) {
+  const horizontal =
+    anchor === "Left" ? "Min" : anchor === "Right" ? "Max" : "Mid";
+  const vertical =
+    anchor === "Top" ? "Min" : anchor === "Bottom" ? "Max" : "Mid";
+  return `x${horizontal}Y${vertical} slice`;
+}
 
 interface CanvasProps {
   template: StoryTemplate;
   options: StoryOptions;
+  background?: "photo" | "paper" | "transparent";
   mode: Mode;
   started: number;
   result: ReturnType<typeof statistics>;
   units: Units;
   receipt?: GameplayReceipt;
   badge?: Achievement;
+  onPhotoLoad?: () => void;
 }
 
 export const StoryCanvas = forwardRef<View, CanvasProps>(function StoryCanvas(
-  { template, options, mode, started, result, units, receipt, badge },
+  {
+    template,
+    options,
+    background = "photo",
+    mode,
+    started,
+    result,
+    units,
+    receipt,
+    badge,
+    onPhotoLoad,
+  },
   ref,
 ) {
-  const d = directions[template];
-  const { show } = options;
-  const align =
-    options.alignment === "Template"
-      ? d.center
-      : options.alignment === "Center";
-  const x = align ? 180 : 30;
-  const ink =
-    options.ink === "White"
-      ? "#FFFFFF"
-      : options.ink === "Navy"
-        ? "#142238"
-        : d.text;
-  const font =
-    options.type === "Editorial"
-      ? "serif"
-      : options.type === "Athletic"
-        ? "monospace"
-        : d.font;
-  const shift =
-    options.placement === "Higher"
-      ? -20
-      : options.placement === "Lower"
-        ? 20
-        : 0;
-  const format = new Date(started).toLocaleDateString(undefined, {
+  const style = storyStyles[template];
+  const isDiary = template === "Morning Diary";
+  const isClub = template === "Run Club";
+  const isOverlay = template === "Clean Overlay";
+  const isNight = template === "After Hours";
+  const isEditorial = template === "The Editorial";
+  const darkInk =
+    options.ink === "Black" || (options.ink === "Auto" && isEditorial);
+  const ink = isOverlay
+    ? darkInk
+      ? "#171717"
+      : "#FFFFFF"
+    : darkInk
+      ? "#19241F"
+      : isDiary
+        ? "#FFF4E4"
+        : "#FFFDFC";
+  const accent = isEditorial ? (darkInk ? "#455E48" : "#D6E6CE") : ink;
+  const backing = darkInk ? "#F3F0E6" : style.shade;
+  const date = new Date(started).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
+  const activity = mode === "Walk" ? "Outdoor walk" : "Outdoor run";
   const distance = (result.distance / metersPerUnit(units)).toFixed(2);
-  const claim = receipt?.status === "claimed" ? receipt.territory : undefined;
-  const outline =
-    template === "Ground Claimed"
-      ? territoryOutline(claim?.geometry)
+  const metrics = [];
+  if (options.show.moving)
+    metrics.push({ label: "Moving time", value: movingTime(result.moving) });
+  if (options.show.pace && result.pace !== null)
+    metrics.push({ label: "Avg. pace", value: paceLabel(result.pace, units) });
+  if (options.show.elevation && result.gain !== null)
+    metrics.push({
+      label: "Elevation gain",
+      value:
+        units === "mi"
+          ? "+" + Math.round(result.gain / 0.3048) + " ft"
+          : "+" + Math.round(result.gain) + " m",
+    });
+  const territory =
+    options.show.territory && receipt?.status === "claimed"
+      ? formatArea(receipt.territory.areaM2, units)
       : undefined;
-  const routeWidth =
-    d.route.width * (options.routeSize === "Compact" ? 0.72 : 1);
-  const route = storyRoutePaths(result.lines, show.route, {
-    ...d.route,
-    width: routeWidth,
-    x: d.route.x + (d.route.width - routeWidth) / 2,
-    y: d.route.y + (options.routePlacement === "Lower" ? 24 : 0),
+  const achievement =
+    options.show.achievement && badge?.date !== undefined
+      ? badge.name
+      : undefined;
+  const caption = captionLines(options.caption);
+  const scale = isOverlay
+    ? { Compact: 0.83, Regular: 1, Large: 1.07 }[options.overlaySize]
+    : 1;
+  const sideRoute = storyRoutePaths(result.lines, options.show.route, {
+    x: isOverlay ? 180 : 192,
+    y: isEditorial ? 64 : 27,
+    width: isOverlay ? 103 : 90,
+    height: isEditorial ? 88 : style.hero - 24,
   });
-  const stats = [
-    show.moving && `${clock(result.moving)} moving`,
-    show.pace && result.pace !== null && `${paceLabel(result.pace, units)} avg`,
-    show.elevation &&
-      result.gain !== null &&
-      `+${Math.round(result.gain)} m gain`,
-  ].filter(Boolean) as string[];
-  const detail = [
-    show.date && format,
-    show.territory && claim && formatArea(claim.areaM2, units),
-    show.achievement && badge?.date !== undefined && badge.name,
-  ].filter(Boolean) as string[];
-  const caption = options.caption.trim().replace(/\s+/g, " ").slice(0, 50);
-  const center = align ? "middle" : "start";
-  const photo = d.photo && options.photo;
-  const accentMark = (
-    <G translate="28,592" scale={0.064}>
-      <Path d={wordmarkWhitePath} fill={d.text} fillRule="evenodd" />
-      <Path d={wordmarkLimePath} fill={d.accent} fillRule="evenodd" />
-    </G>
+  const hero =
+    options.show.distance || sideRoute.length > 0
+      ? style.hero
+      : isEditorial
+        ? 65
+        : 25;
+  const metricY = hero + style.gap;
+  const captionY = metrics.length ? metricY + 40 : hero + 25;
+  const detailY = captionY + caption.length * 16;
+  const signatureY =
+    detailY + (territory ? 17 : 0) + (achievement ? 17 : 0) + 12;
+  const lastBaseline = signatureY + (isEditorial ? 0 : 11);
+  const maxY = Math.floor(553 - lastBaseline * scale);
+  const y =
+    options.placement === "Higher"
+      ? 107
+      : options.placement === "Lower"
+        ? maxY
+        : Math.min(style.y, maxY - 44);
+  const x = (360 - width * scale) / 2;
+  const photo = background === "photo" ? options.photo : undefined;
+  const shadeY = Math.max(0, y - 58);
+  const shadeHeight = Math.min(640, y + lastBaseline * scale + 74) - shadeY;
+  const heroWidth = sideRoute.length ? (isOverlay ? 165 : 181) : width - 7;
+  const distanceSize = Math.min(
+    style.size,
+    (heroWidth - 30) /
+      (distance.length *
+        (style.title === club ? 0.47 : style.title === diary ? 0.49 : 0.59)),
   );
+  const unitSize = isClub ? 23 : isEditorial ? 24 : 14;
+  const metricWidth = width / 3;
+
   return (
     <View
       ref={ref}
       collapsable={false}
-      accessibilityLabel={`${template} story canvas`}
+      accessibilityLabel={template + " story canvas"}
       style={{
-        aspectRatio: 9 / 16,
         width: "100%",
-        backgroundColor: d.paper,
+        aspectRatio: 9 / 16,
+        backgroundColor:
+          background === "transparent"
+            ? darkInk
+              ? "#E0E2DD"
+              : "#363D3A"
+            : backing,
         overflow: "hidden",
       }}
     >
@@ -216,251 +266,204 @@ export const StoryCanvas = forwardRef<View, CanvasProps>(function StoryCanvas(
         viewBox="0 0 360 640"
         preserveAspectRatio="xMidYMid meet"
       >
-        <Rect width={360} height={640} fill={d.paper} />
-        {template === "Street Running" && (
-          <>
-            <Path
-              d="M-20 106 360 10v82L-20 196z M0 137 360 42v2L0 140z M0 161 360 66v2L0 163z"
-              fill="#27303B"
-            />
-            <Path
-              d="M26 328h300M26 480h300"
-              fill="none"
-              stroke="#425047"
-              strokeWidth={1}
-            />
-            <Path d="M28 331h62l-9 5H28z" fill={d.accent} />
-            {route.length === 0 && (
-              <Path
-                d="M27 454 195 350m-132 113 167-102m-126 102 167-102m-126 102 167-102m-126 102 144-88"
-                stroke="#3C4950"
-                strokeWidth={1.5}
-                fill="none"
-              />
-            )}
-          </>
+        {background !== "transparent" && (
+          <Rect width={360} height={640} fill={backing} />
         )}
-        {template === "Morning Miles" && (
+        {!!photo && (
           <>
-            <Rect
-              x={36}
-              y={67}
-              width={288}
-              height={230}
-              fill="none"
-              stroke={d.muted}
-              strokeWidth={1}
-            />
-            {!photo && (
-              <>
-                <Rect x={38} y={69} width={284} height={226} fill="#D7AE96" />
-                <Circle cx={180} cy={174} r={58} fill="#F3D6AF" />
-                <Path
-                  d="M38 229h284M38 240h284M38 256h284M38 274h284"
-                  stroke="#AC7458"
-                  strokeWidth={1}
+            <Defs>
+              <LinearGradient
+                id="storyReadability"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop offset="0%" stopColor={backing} stopOpacity={0} />
+                <Stop
+                  offset="27%"
+                  stopColor={backing}
+                  stopOpacity={isOverlay ? 0.76 : 0.83}
                 />
-              </>
-            )}
-            <Line x1={143} x2={217} y1={484} y2={484} stroke={d.accent} />
-          </>
-        )}
-        {template === "Editorial" && (
-          <>
-            <Path
-              d="M27 73h306M27 238h306M27 267v205h34M75 265h255v208H75z"
-              stroke={d.muted}
-              fill="none"
-            />
-            {!photo && (
-              <>
-                <Path d="M76 266h252v205H76z" fill="#D8DDD1" />
-                <Path
-                  d="M88 350h228M88 395h228M88 440h228M122 282v172m54-172v172m54-172v172m54-172v172"
-                  stroke="#ABB6A5"
-                  opacity={0.65}
-                  fill="none"
+                <Stop
+                  offset="74%"
+                  stopColor={backing}
+                  stopOpacity={isOverlay ? 0.76 : 0.83}
                 />
-              </>
-            )}
-            <Path d="M27 487h303" stroke={d.accent} strokeWidth={2} />
-          </>
-        )}
-        {template === "The Route" && (
-          <>
-            <Circle
-              cx={180}
-              cy={284}
-              r={128}
-              stroke="#38564F"
-              fill="none"
-              strokeWidth={1}
-            />
-            <Circle
-              cx={180}
-              cy={284}
-              r={106}
-              stroke="#38564F"
-              fill="none"
-              strokeWidth={1}
-              strokeDasharray={[2, 5]}
-            />
-            <Path
-              d="M180 144v9m0 262v9M40 284h9m262 0h9"
-              stroke={d.accent}
-              strokeWidth={1}
-            />
-          </>
-        )}
-        {outline && (
-          <G translate="73,140" scale={1.94}>
-            <Path
-              d={outline.path}
-              fill={d.accent}
-              fillOpacity={0.28}
-              fillRule="evenodd"
-              stroke={d.accent}
-              strokeWidth={1.2}
-            />
-          </G>
-        )}
-        {template === "Milestone" && badge?.date !== undefined && (
-          <>
-            <Path
-              d="M180 146l45 14v62c0 25-31 49-45 56-16-8-45-31-45-56v-62zM160 209l14 13 30-34"
-              fill="none"
-              stroke={d.accent}
-              strokeWidth={3}
-            />
-            <SvgText
-              x={180}
-              y={322}
-              textAnchor="middle"
-              fill={d.accent}
-              fontSize={19}
-              fontFamily="serif"
-            >
-              {badge.name}
-            </SvgText>
-          </>
-        )}
-        {photo && d.photo && (
-          <>
+                <Stop offset="100%" stopColor={backing} stopOpacity={0} />
+              </LinearGradient>
+              <Filter id="storyMono" x="0%" y="0%" width="100%" height="100%">
+                <FeColorMatrix type="saturate" values={0} />
+              </Filter>
+            </Defs>
             <Image
-              {...d.photo}
-              href={{ uri: options.photo! }}
-              preserveAspectRatio={`xMidY${options.photoAnchor === "Top" ? "Min" : options.photoAnchor === "Bottom" ? "Max" : "Mid"} ${options.photoSize === "Fit" ? "meet" : "slice"}`}
+              key={photo}
+              width={360}
+              height={640}
+              href={{ uri: photo }}
+              preserveAspectRatio={croppedAxis(options.photoAnchor)}
+              filter={
+                options.filter === "Monochrome" ? "url(#storyMono)" : undefined
+              }
+              onLoad={onPhotoLoad}
             />
-            {options.filter !== "Original" && (
-              <Rect
-                {...d.photo}
-                fill={options.filter === "Warm" ? "#C6845C" : "#476B96"}
-                opacity={0.23}
-              />
+            {options.filter === "Warm" && (
+              <Rect width={360} height={640} fill="#A46A35" opacity={0.17} />
             )}
+            {isNight && (
+              <Rect width={360} height={640} fill="#101C30" opacity={0.22} />
+            )}
+            <Rect
+              y={shadeY}
+              width={360}
+              height={shadeHeight}
+              fill="url(#storyReadability)"
+            />
           </>
         )}
-        <SvgText
-          x={d.x}
-          y={
-            template === "Street Running"
-              ? 221
-              : template === "Morning Miles"
-                ? 333
-                : 112
-          }
-          textAnchor={d.center ? "middle" : "start"}
-          fill={d.accent}
-          fontFamily="monospace"
-          fontWeight="700"
-          fontSize={12}
-          letterSpacing={2.5}
-        >
-          {template === "Ground Claimed"
-            ? "GROUND CLAIMED"
-            : template === "Milestone"
-              ? "MILESTONE"
-              : `OUTDOOR ${mode.toUpperCase()}`}
-        </SvgText>
-        {route.map((points, i) => (
-          <Polyline
-            key={i}
-            points={points}
-            fill="none"
-            stroke={d.accent}
-            strokeWidth={template === "The Route" ? 3.6 : 2.4}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
-        {show.distance && (
+        <G transform={`translate(${x} ${y}) scale(${scale})`}>
+          {isEditorial && (
+            <>
+              <G transform="translate(0 1) scale(0.073)">
+                <Path d={wordmarkWhitePath} fill={accent} fillRule="evenodd" />
+                <Path d={wordmarkLimePath} fill={accent} fillRule="evenodd" />
+              </G>
+              <Line
+                x1={0}
+                x2={width}
+                y1={30}
+                y2={30}
+                stroke={accent}
+                opacity={0.6}
+                strokeWidth={0.7}
+              />
+            </>
+          )}
           <SvgText
-            x={x}
-            y={d.metric + shift}
-            textAnchor={center}
-            fill={ink}
-            fontSize={Math.min(
-              (options.size === "Compact" ? 0.76 : 1) * d.metricSize,
-              (285 / Math.max(4, distance.length + units.length * 0.5)) * 1.57,
-            )}
-            fontFamily={font}
-            fontWeight="800"
-            letterSpacing={-2}
+            x={0}
+            y={isEditorial ? 57 : 13}
+            fill={accent}
+            fontFamily={isEditorial ? diary : strong}
+            fontSize={isEditorial ? 26 : isClub ? 12 : 11}
+            letterSpacing={isEditorial ? 0 : isDiary ? 0.35 : 1.25}
           >
-            {distance}
+            {isDiary || isEditorial ? activity : activity.toUpperCase()}
           </SvgText>
-        )}
-        {show.distance && (
-          <SvgText
-            x={x}
-            y={d.metric + shift + 23}
-            textAnchor={center}
-            fill={ink}
-            fontSize={14}
-            fontFamily="monospace"
-            letterSpacing={2}
-          >
-            {units.toUpperCase()}
-          </SvgText>
-        )}
-        {stats.length > 0 && (
-          <SvgText
-            x={x}
-            y={d.minor}
-            textAnchor={center}
-            fill={d.text}
-            fontFamily="sans-serif"
-            fontSize={12.5}
-            fontWeight="700"
-          >
-            {stats.join("  ·  ")}
-          </SvgText>
-        )}
-        {detail.length > 0 && (
-          <SvgText
-            x={x}
-            y={d.minor + 19}
-            textAnchor={center}
-            fill={d.muted}
-            fontFamily="sans-serif"
-            fontSize={10.5}
-          >
-            {detail.join("  ·  ")}
-          </SvgText>
-        )}
-        {!!caption && (
-          <SvgText
-            x={x}
-            y={571}
-            textAnchor={center}
-            fill={d.text}
-            fontFamily={font}
-            fontSize={11}
-          >
-            {caption}
-          </SvgText>
-        )}
-        {accentMark}
+          {options.show.date && (
+            <SvgText
+              x={width}
+              y={13}
+              textAnchor="end"
+              fill={ink}
+              fontFamily={sans}
+              fontSize={isDiary ? 13 : isEditorial ? 11 : 10}
+              letterSpacing={0.3}
+            >
+              {date}
+            </SvgText>
+          )}
+          {options.show.distance && (
+            <SvgText
+              x={isClub || isEditorial ? -2 : 0}
+              y={hero}
+              fill={ink}
+              fontFamily={style.title}
+              fontSize={distanceSize}
+            >
+              {distance}
+              <TSpan
+                dx={8}
+                fontFamily={isClub ? club : strong}
+                fontSize={unitSize}
+                letterSpacing={isClub ? 1 : 0.6}
+              >
+                {units.toUpperCase()}
+              </TSpan>
+            </SvgText>
+          )}
+          {isEditorial && (
+            <Line
+              x1={0}
+              x2={width}
+              y1={hero + 14}
+              y2={hero + 14}
+              stroke={accent}
+              opacity={0.6}
+              strokeWidth={0.7}
+            />
+          )}
+          {metrics.map((entry, index) => (
+            <G
+              key={entry.label}
+              transform={`translate(${index * metricWidth} 0)`}
+            >
+              <SvgText
+                y={metricY}
+                fill={ink}
+                fontFamily={strong}
+                fontSize={Math.min(
+                  isClub || isEditorial ? 20 : 17,
+                  134 / entry.value.length,
+                )}
+              >
+                {entry.value}
+              </SvgText>
+              <SvgText
+                y={metricY + 15}
+                fill={ink}
+                opacity={0.9}
+                fontFamily={sans}
+                fontSize={10}
+                letterSpacing={0.15}
+              >
+                {entry.label}
+              </SvgText>
+            </G>
+          ))}
+          {caption.map((line, index) => (
+            <SvgText
+              key={index}
+              y={captionY + index * 16}
+              fill={ink}
+              fontFamily={isDiary || isEditorial ? diary : sans}
+              fontSize={captionSize(line, isDiary || isEditorial ? 17 : 13)}
+            >
+              {line}
+            </SvgText>
+          ))}
+          {!!territory && (
+            <SvgText y={detailY} fill={ink} fontFamily={sans} fontSize={10}>
+              {"Territory · " + territory}
+            </SvgText>
+          )}
+          {!!achievement && (
+            <SvgText
+              y={detailY + (territory ? 17 : 0)}
+              fill={ink}
+              fontFamily={sans}
+              fontSize={10}
+            >
+              {achievement}
+            </SvgText>
+          )}
+          {!isEditorial && (
+            <G transform={`translate(0 ${signatureY}) scale(0.055)`}>
+              <Path d={wordmarkWhitePath} fill={accent} fillRule="evenodd" />
+              <Path d={wordmarkLimePath} fill={accent} fillRule="evenodd" />
+            </G>
+          )}
+          {sideRoute.map((points, index) => (
+            <Polyline
+              key={index}
+              points={points}
+              stroke={accent}
+              strokeWidth={isOverlay ? 1.9 : 1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          ))}
+        </G>
       </Svg>
     </View>
   );

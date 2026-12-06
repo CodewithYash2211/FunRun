@@ -1,15 +1,13 @@
-import type { GameplayReceipt } from "@funrun/shared";
-import type { Achievement } from "../fitness/achievements";
 import { drawableRouteLines, type Sample } from "./model";
 
 export const storyTemplates = [
-  "Street Running",
-  "Morning Miles",
-  "Editorial",
-  "The Route",
+  "Morning Diary",
+  "Run Club",
+  "Clean Overlay",
+  "After Hours",
+  "The Editorial",
 ] as const;
-export type StoryTemplate =
-  (typeof storyTemplates)[number] | "Ground Claimed" | "Milestone";
+export type StoryTemplate = (typeof storyTemplates)[number];
 export type StoryStat =
   | "distance"
   | "moving"
@@ -19,35 +17,27 @@ export type StoryStat =
   | "route"
   | "territory"
   | "achievement";
-export type StoryPhoto = string | undefined;
 export interface StoryOptions {
   caption: string;
-  photo?: StoryPhoto;
-  photoAnchor: "Top" | "Center" | "Bottom";
-  photoSize: "Fit" | "Fill";
-  filter: "Original" | "Warm" | "Cool";
-  type: "Template" | "Athletic" | "Editorial";
-  placement: "Original" | "Higher" | "Lower";
-  size: "Full" | "Compact";
-  alignment: "Template" | "Left" | "Center";
-  ink: "Template" | "White" | "Navy";
-  routePlacement: "Center" | "Lower";
-  routeSize: "Full" | "Compact";
+  photo?: string;
+  photoAnchor: "Left" | "Top" | "Center" | "Right" | "Bottom";
+  photoCrop?: "Horizontal" | "Vertical";
+  filter: "Natural" | "Warm" | "Monochrome";
+  placement: "Default" | "Higher" | "Lower";
+  ink: "Auto" | "White" | "Black";
+  overlaySize: "Compact" | "Regular" | "Large";
+  transparent: boolean;
   show: Record<StoryStat, boolean>;
 }
 
 export const newStoryOptions = (): StoryOptions => ({
   caption: "",
   photoAnchor: "Center",
-  photoSize: "Fill",
-  filter: "Original",
-  type: "Template",
-  placement: "Original",
-  size: "Full",
-  alignment: "Template",
-  ink: "Template",
-  routePlacement: "Center",
-  routeSize: "Full",
+  filter: "Natural",
+  placement: "Default",
+  ink: "Auto",
+  overlaySize: "Regular",
+  transparent: false,
   show: {
     distance: true,
     moving: true,
@@ -60,19 +50,15 @@ export const newStoryOptions = (): StoryOptions => ({
   },
 });
 
-export function availableStoryTemplates(
-  receipt?: GameplayReceipt,
-  badge?: Achievement,
-): readonly StoryTemplate[] {
-  return [
-    ...storyTemplates,
-    ...(receipt?.status === "claimed" &&
-    receipt.territory.geometry &&
-    receipt.territory.areaM2 > 0
-      ? ["Ground Claimed" as const]
-      : []),
-    ...(badge?.date !== undefined ? ["Milestone" as const] : []),
-  ];
+export function storyBackground(
+  template: StoryTemplate,
+  transparent: boolean,
+  supportsAlpha: boolean,
+): "photo" | "paper" | "transparent" {
+  if (template === "The Editorial") return "paper";
+  if (template === "Clean Overlay" && supportsAlpha && transparent)
+    return "transparent";
+  return "photo";
 }
 
 export function storyRoutePaths(

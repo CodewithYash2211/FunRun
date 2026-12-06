@@ -140,7 +140,7 @@ test("the detail map and exported StoryCard preserve each measured line and keep
   });
   const options = newStoryOptions();
   const props = {
-    template: "The Route" as const,
+    template: "Clean Overlay" as const,
     mode: "Run" as const,
     result,
     started: a.started,

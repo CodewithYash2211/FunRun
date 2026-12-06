@@ -8,6 +8,14 @@
 - Blocked. Hosted SQL deployment and signed preview publication require separate owner approval. The native PostGIS route-clipping assertion fails before and after the grant, while the PGlite suite passes.
 - Planned. Owner-controlled offline keystore backup and recovery drill, followed by the disposable Android rehearsal in the Task 014D report.
 
+## Task 013 Story Studio V2
+
+- Implemented. Refined Morning Diary, featured Run Club, and Clean Overlay. Added After Hours and the photo-free Editorial. Photo framing, monochrome treatment, text position and color, captions, and individual stats are editable. Clean Overlay also supports resizing and transparent PNG export in the web editor.
+- Tested. Exported all five styles at 1080 × 1920 in Chrome, checked metric and long imperial layouts, and verified the alpha channel and separate route strokes in both transparent variants. Exact-route sharing starts off. Workspace TypeScript, lint, 88 tests, and the Android Hermes bundle passed.
+- In progress. Final visual review using the five local exports. The Story Studio branch includes Task 014 security hardening.
+- Blocked. The Task 014 publication hold remains in effect.
+- Planned. Verify the native share sheet and image output on a physical device when native testing resumes.
+
 ## Task 005 Phase A
 
 - Implemented. Fresh GPS start checks, one-second native sampling requests, timestamped pause boundaries, bounded finish-time fix recovery, and separate drawable paths across gaps. Raw fixes within recording windows stay local.
