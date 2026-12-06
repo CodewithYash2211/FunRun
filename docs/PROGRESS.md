@@ -1,5 +1,13 @@
 # Progress
 
+## Task 015 gameplay integrity
+
+- Implemented. Proposed exclusive ownership guard, deterministic claim retries, native PostGIS distance correction, measured-only closure, current ownership views and outcome labels. The public Activity Backup entry and deep link are hidden.
+- Tested. Real three-client PostgreSQL/PostGIS races, migration rollback, PGlite, 94 workspace tests, TypeScript, lint, API build and Expo JavaScript bundles. Browser screenshots show both owners' perspectives and a saved rival-route result. Read-only hosted audit found zero material overlaps.
+- In progress. Staging review for the proposed gameplay migration on a hosted-compatible PostGIS version.
+- Blocked. Production SQL requires owner approval. Public APK and OTA remain held by signing and native migration verification.
+- Planned. Physical Android GPS comparison with several athletes and current ownership checks on approved staging.
+
 ## Task 014D signing migration verification
 
 - Implemented. Private legacy bridge and dedicated signing modes with certificate checks. The bridge and secure production candidate use their bundles. Secure preview requires a separate OTA verification certificate.
