@@ -1,5 +1,13 @@
 # Progress
 
+## Task 015B controlled production deployment
+
+- Implemented. Owner-approved migration 013 committed on the FunRun production database at 19:00:40 IST on 6 December 2026. The separately gated profile grant migration was excluded.
+- Tested. Encrypted logical recovery archive and readback, production RPC privileges, six v1.0.2 catalog contracts, the overlap guard, four valid territories with zero material overlap, and successful post-commit Cron run `10042`.
+- In progress. Private Android field verification awaits staging accounts and spare devices.
+- Blocked. Public APK and production OTA remain held by signing and native verification. Migration 012 requires its own approval.
+- Planned. Complete the private two- and three-athlete gameplay, screen-off recording and Story Studio checks from Task 015A.
+
 ## Task 015A deployment readiness
 
 - Implemented. Reproducible gameplay forward and rollback harness, a v1.0.2 RPC contract fixture, an actual Cron worker check and the private native test plan.
