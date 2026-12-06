@@ -1,5 +1,13 @@
 # Progress
 
+## Task 015A deployment readiness
+
+- Implemented. Reproducible gameplay forward and rollback harness, a v1.0.2 RPC contract fixture, an actual Cron worker check and the private native test plan.
+- Tested. Baseline, 013 and rollback on PostgreSQL 17.12 and PostGIS 3.3.7, with pg_cron 1.6.4. The hosted read-only audit found zero material overlap. Integrated branch ancestry, TypeScript, lint and 41 focused tests passed.
+- In progress. The private native plan is ready for an authorized staging backend and spare Android devices.
+- Blocked. Production SQL requires explicit approval. Public publication remains held by signing and native verification. Migration 012 requires its own approval.
+- Planned. Run the physical two- and three-athlete checks, background recording and Story Studio photo and sharing checks using the private bundled candidate.
+
 ## Task 015 gameplay integrity
 
 - Implemented. Proposed exclusive ownership guard, deterministic claim retries, native PostGIS distance correction, measured-only closure, current ownership views and outcome labels. The public Activity Backup entry and deep link are hidden.
