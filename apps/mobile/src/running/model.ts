@@ -138,7 +138,12 @@ function selectPoints(segment: Segment, rawSamples: Sample[]): Segment {
   for (const p of rawSamples) {
     if (!usable(p, 30)) continue;
     const previous = points.at(-1);
-    if (previous && signal && p.timestamp - signal.timestamp <= gapInterval) {
+    if (
+      previous &&
+      signal &&
+      p.timestamp - signal.timestamp <= gapInterval &&
+      Math.abs(p.longitude - previous.longitude) <= 180
+    ) {
       const d = meters(previous, p);
       const seconds = (p.timestamp - signal.timestamp) / 1000;
       if (d > Math.max(5, 12 * seconds)) continue;

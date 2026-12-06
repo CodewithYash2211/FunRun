@@ -109,7 +109,7 @@ export default function RunningMap({
         id: "territory-outline",
         type: "line",
         source: "territories",
-        paint: { "line-color": ["get", "color"], "line-width": 2 },
+        paint: { "line-color": ["get", "outline"], "line-width": 2 },
       });
       instance.addSource("run", {
         type: "geojson",

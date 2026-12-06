@@ -201,7 +201,7 @@ export default function RunningMap({
             />
             <LineLayer
               id="territory-outline"
-              style={{ lineColor: ["get", "color"], lineWidth: 2 }}
+              style={{ lineColor: ["get", "outline"], lineWidth: 2 }}
             />
           </ShapeSource>
         )}

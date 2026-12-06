@@ -28,11 +28,7 @@ const preference = (id: string) => "funrun.capture.v1." + id;
 const receiptKey = (id: string, activity: string) =>
   "funrun.claim.v1." + id + "." + activity;
 
-function useConquestState() {
-  const { session } = useAuth();
-  const { demo } = useSession();
-  const actor = demo ? undefined : session?.user.id;
-  const token = demo ? undefined : session?.access_token;
+function useConquestState(actor?: string, token?: string) {
   const [setting, setSetting] = useState<{ actor: string; enabled: boolean }>();
   const [selection, setSelection] = useState<{
     actor: string;
@@ -70,7 +66,12 @@ function useConquestState() {
     [actor],
   );
   const activeActor = useRef(actor);
-  activeActor.current = actor;
+  useEffect(() => {
+    activeActor.current = actor;
+    return () => {
+      activeActor.current = undefined;
+    };
+  }, [actor]);
   const inFlight = useRef(new Map<string, Promise<void>>());
   const refreshing = useRef<{ token: string; work: Promise<boolean> }>(
     undefined,
@@ -95,7 +96,10 @@ function useConquestState() {
     const work = territoryApi
       .home(token)
       .then((home) => {
-        if (activeActor.current === actor) setSnapshot({ actor, home });
+        if (activeActor.current === actor) {
+          setSnapshot({ actor, home });
+          revise((value) => value + 1);
+        }
         return true;
       })
       .catch((e: unknown) => {
@@ -148,7 +152,7 @@ function useConquestState() {
         },
       )
         .then((result) => {
-          if (!result) return;
+          if (!result || activeActor.current !== actor) return;
           setCached((previous) =>
             previous[key] ? previous : { ...previous, [key]: result },
           );
@@ -264,8 +268,29 @@ const Conquest = createContext<ReturnType<typeof useConquestState> | null>(
 );
 
 export function ConquestProvider({ children }: React.PropsWithChildren) {
+  const { session } = useAuth();
+  const { demo } = useSession();
+  const actor = demo ? undefined : session?.user.id;
   return (
-    <Conquest.Provider value={useConquestState()}>{children}</Conquest.Provider>
+    <AccountConquest
+      key={actor ?? "guest"}
+      actor={actor}
+      token={actor ? session?.access_token : undefined}
+    >
+      {children}
+    </AccountConquest>
+  );
+}
+
+function AccountConquest({
+  actor,
+  token,
+  children,
+}: React.PropsWithChildren<{ actor?: string; token?: string }>) {
+  return (
+    <Conquest.Provider value={useConquestState(actor, token)}>
+      {children}
+    </Conquest.Provider>
   );
 }
 

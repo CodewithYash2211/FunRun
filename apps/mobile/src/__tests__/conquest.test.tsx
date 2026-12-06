@@ -1,4 +1,10 @@
-import type { GameplayReceipt, TerritoryGeometry } from "@funrun/shared";
+import React from "react";
+import { act, render } from "@testing-library/react-native";
+import type {
+  GameTerritory,
+  GameplayReceipt,
+  TerritoryGeometry,
+} from "@funrun/shared";
 import {
   addSamples,
   finish,
@@ -7,7 +13,32 @@ import {
   type Sample,
 } from "../running/model";
 import { submission, syncActivity } from "../conquest/submission";
-import { insidePreview } from "../conquest/geometry";
+import { ConquestProvider, useConquest } from "../conquest/context";
+import {
+  formatArea,
+  insidePreview,
+  territoryColors,
+  territoryOutline,
+} from "../conquest/geometry";
+import { colors } from "../theme";
+
+let mockActor: string | undefined;
+jest.mock("../auth", () => ({
+  useAuth: () => ({
+    session: mockActor
+      ? { user: { id: mockActor }, access_token: mockActor }
+      : null,
+  }),
+}));
+jest.mock("../session", () => ({ useSession: () => ({ demo: false }) }));
+jest.mock("../running/storage", () => ({
+  draft: async () => null,
+  history: async () => [],
+}));
+jest.mock("../deletion", () => ({ wasDeletedOnDevice: () => false }));
+jest.mock("../conquest/api", () => ({
+  territoryApi: { home: async () => undefined },
+}));
 
 const point = (longitude: number, timestamp: number, accuracy = 4): Sample => ({
   latitude: 19,
@@ -24,6 +55,80 @@ const fixes = [
   point(73.0001, start + 4000, 60),
   point(73.0002, start + 8000),
 ];
+
+test("attack and defense outlines preserve the viewer's ownership fill", () => {
+  expect(territoryColors({ mine: true, state: "contested" })).toEqual({
+    color: colors.lime,
+    outline: colors.violet,
+  });
+  expect(territoryColors({ mine: false, state: "contested" })).toEqual({
+    color: colors.coral,
+    outline: colors.violet,
+  });
+  expect(territoryColors({ mine: false, state: "attempt" })).toEqual({
+    color: colors.coral,
+    outline: colors.aqua,
+  });
+});
+
+test("switching accounts clears the previous ownership view for the same territory", async () => {
+  const item: GameTerritory = {
+    id: "parcel",
+    name: "Track",
+    ownerName: "Athlete A",
+    mine: true,
+    areaM2: 100,
+    basisM: 25,
+    targetM: 25,
+    captureKind: "trail",
+    state: "owned",
+    deadline: null,
+    defenseM: null,
+    myAttempt: false,
+    lastEligibleM: null,
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    },
+  };
+  let current!: ReturnType<typeof useConquest>;
+  function Probe() {
+    current = useConquest();
+    return null;
+  }
+  const app = (
+    <ConquestProvider>
+      <Probe />
+    </ConquestProvider>
+  );
+  mockActor = "athlete-a";
+  const view = render(app);
+  await act(async () => current.rememberTerritories([item]));
+  expect(current.visibleTerritories?.parcel.mine).toBe(true);
+
+  mockActor = "athlete-b";
+  await act(async () =>
+    view.rerender(
+      <ConquestProvider>
+        <Probe />
+      </ConquestProvider>,
+    ),
+  );
+  expect(current.actor).toBe("athlete-b");
+  expect(current.visibleTerritories).toBeUndefined();
+  await act(async () =>
+    current.rememberTerritories([{ ...item, mine: false }]),
+  );
+  expect(current.visibleTerritories?.parcel.mine).toBe(false);
+  mockActor = undefined;
+});
 
 function completed() {
   const a = {
@@ -107,8 +212,6 @@ test("inside preview excludes holes, outside distance and disconnected pause end
   expect(insidePreview([[a, b]], territory)).toBeCloseTo(meters(a, b) / 2, 4);
   expect(insidePreview([[a], [b]], territory)).toBe(0);
 });
-import { formatArea, territoryOutline } from "../conquest/geometry";
-
 test("formats canonical area without changing measurement thresholds", () => {
   expect(formatArea(7211, "km", "en-US")).toBe("7,211 m²");
   expect(formatArea(10000, "km", "en-US")).toBe("1.00 ha");

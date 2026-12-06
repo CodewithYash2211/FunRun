@@ -1,10 +1,11 @@
 import React, { useRef, useState } from "react";
 import { Platform } from "react-native";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColors } from "../src/appearance";
 import { supabase, useAuth } from "../src/auth";
 import { chooseBackupFile, saveBackupFile } from "../src/backup/files";
+import { activityBackupAvailable } from "../src/backup/availability";
 import {
   prepareBackup,
   restoreBackup,
@@ -18,6 +19,16 @@ import { useSession } from "../src/session";
 import { Button, Label, Page } from "../src/ui";
 
 export default function ActivityBackup() {
+  if (!activityBackupAvailable)
+    return (
+      <Redirect
+        href={{ pathname: "/settings", params: { category: "data" } }}
+      />
+    );
+  return <ActivityBackupScreen />;
+}
+
+function ActivityBackupScreen() {
   const c = useColors();
   const { session } = useAuth();
   const { demo } = useSession();

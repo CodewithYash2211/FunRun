@@ -1,4 +1,4 @@
--- Run on a disposable database after migrations 004, 005 and 006. Everything rolls back.
+-- Run on a disposable database after migration 013. Everything rolls back.
 begin;
 set local search_path = pg_catalog, extensions;
 
@@ -23,6 +23,7 @@ declare
   g record;
   open_path geometry := st_geomfromtext('LINESTRING (73 19,73.0001 19,73.0002 19)',4326);
   loop_path geometry := st_geomfromtext('LINESTRING (73 19,73.0004 19,73.0004 19.0004,73 19.0004,73.00001 19.00001)',4326);
+  closed_path geometry := st_setpoint(loop_path,4,st_startpoint(loop_path));
   figure_eight geometry := st_geomfromtext('LINESTRING (73 19,73.0003 19.0003,73 19.0003,73.0003 19,73 19)',4326);
   lead_in geometry := st_geomfromtext('LINESTRING (72.9997 19,73 19,73.0003 19,73.0003 19.0003,73 19.0003,73 19)',4326);
   start int8 := (extract(epoch from transaction_timestamp())*1000)::int8-60000;
@@ -30,13 +31,17 @@ declare
 begin
   select * into g from funrun_game.capture(array[open_path],array[5::float8]);
   perform pg_temp.check(g.kind='trail' and st_isvalid(g.shape) and st_area(g.shape::geography)>500,'measured open route gets a valid 10 m corridor');
+  perform pg_temp.check(abs(funrun_game.covered_m(open_path,g.shape)-st_length(open_path::geography))<0.001,
+    'fully covered measured edges keep their complete distance on native PostGIS');
   select * into g from funrun_game.capture(array[loop_path],array[5::float8]);
-  perform pg_temp.check(g.kind='area' and st_area(g.shape::geography)>1000,'near endpoint produces a loop area');
+  perform pg_temp.check(g.kind='trail' and st_isvalid(g.shape),'near endpoints stay open');
+  select * into g from funrun_game.capture(array[closed_path],array[5::float8]);
+  perform pg_temp.check(g.kind='area' and st_area(g.shape::geography)>1000,'measured closed loop produces an area');
   select * into g from funrun_game.capture(array[lead_in],array[5::float8]);
   perform pg_temp.check(g.kind='mixed' and st_isvalid(g.shape),'measured loop and trail on one continuous path');
   select * into g from funrun_game.capture(array[figure_eight],array[5::float8]);
   perform pg_temp.check(g.kind='area' and st_numgeometries(g.shape)=2,'node self-crossing into two valid loops');
-  select * into g from funrun_game.capture(array[loop_path,st_translate(loop_path,0.002,0)],array[5::float8,5::float8]);
+  select * into g from funrun_game.capture(array[closed_path,st_translate(closed_path,0.002,0)],array[5::float8,5::float8]);
   perform pg_temp.check(g.kind='area' and st_numgeometries(g.shape)=2,'union multiple disjoint loop areas');
   select * into g from funrun_game.capture(array[open_path,open_path],array[5::float8,5::float8]);
   perform pg_temp.check(st_area(g.shape::geography)<800,'repeat corridor does not double geographical area');
@@ -193,8 +198,15 @@ begin
     'leaderboard and profile stats read authoritative owned area and events');
   perform pg_temp.check(jsonb_array_length(public.funrun_territories(72.999,18.999,73.01,19.01))=3,
     'viewport returns intersecting territories with current ownership');
+  r := public.funrun_territory_detail(area_id);
+  perform pg_temp.check((r->>'mine')::boolean and r ? 'geometry' and not (r ? 'evidence'),
+    'detail shows current ownership and only public gameplay fields');
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform pg_temp.check(not (public.funrun_territory_detail(area_id)->>'mine')::boolean,
+    'previous owner sees the transferred territory as rival');
   perform pg_temp.check(not has_function_privilege('anon','public.funrun_submit(text,text,uuid,jsonb)','EXECUTE')
+    and not has_function_privilege('anon','public.funrun_territory_detail(uuid)','EXECUTE')
     and not has_table_privilege('authenticated','funrun_game.territories','UPDATE'),
-    'anonymous submission and authenticated direct ownership writes are denied');
+    'anonymous gameplay reads and writes and authenticated direct ownership writes are denied');
 end $$;
 rollback;

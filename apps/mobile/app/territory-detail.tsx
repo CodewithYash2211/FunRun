@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +8,8 @@ import { IconAction } from "../src/fitness/ui";
 import { usePreferences } from "../src/fitness/preferences";
 import { distanceLabel } from "../src/fitness/model";
 import { useConquest } from "../src/conquest/context";
+import { territoryApi } from "../src/conquest/api";
+import type { GameTerritory } from "@funrun/shared";
 import { formatArea, territoryOutline } from "../src/conquest/geometry";
 import {
   ChallengeActions,
@@ -20,7 +22,27 @@ import { Button, Label, Page } from "../src/ui";
 export default function TerritoryDetail() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { actor, home, error, visibleTerritories } = useConquest();
+  const { actor, token, revision, home, visibleTerritories } = useConquest();
+  const [detail, setDetail] = useState<{
+    id: string;
+    item: GameTerritory | null;
+    stale?: boolean;
+  }>();
+  useEffect(() => {
+    if (!token || !id) return;
+    let current = true;
+    void territoryApi
+      .detail(token, id)
+      .then((item) => {
+        if (current) setDetail({ id, item });
+      })
+      .catch(() => {
+        if (current) setDetail({ id, item: null, stale: true });
+      });
+    return () => {
+      current = false;
+    };
+  }, [id, revision, token]);
   const {
     prefs: { units },
   } = usePreferences();
@@ -28,13 +50,16 @@ export default function TerritoryDetail() {
     home?.territories.find((t) => t.id === id) ??
     home?.challenges.find((t) => t.id === id);
   const mapArea = id ? visibleTerritories?.[id] : undefined;
-  const item = useMemo(
+  const cached = useMemo(
     () =>
       area
         ? { ...area, geometry: area.geometry ?? mapArea?.geometry }
         : mapArea,
     [area, mapArea],
   );
+  const current = detail?.id === id ? detail : undefined;
+  const item = current && !current.stale ? current.item : cached;
+  const actionable = !!current?.item || !!(current?.stale && area);
   const target = useMemo(
     () => territoryOutline(item?.geometry),
     [item?.geometry],
@@ -79,6 +104,11 @@ export default function TerritoryDetail() {
                 value={item.mine ? "You" : item.ownerName}
               />
               <Row
+                icon="arena"
+                title="Ownership"
+                value={item.mine ? "Your territory" : "Rival territory"}
+              />
+              <Row
                 icon="explore"
                 title="Area"
                 value={formatArea(item.areaM2, units)}
@@ -105,7 +135,7 @@ export default function TerritoryDetail() {
               {item.state !== "owned" && (
                 <Label>
                   {item.state === "contested"
-                    ? "Contested"
+                    ? "Defense window open"
                     : "Attack attempt in progress"}
                 </Label>
               )}
@@ -134,13 +164,28 @@ export default function TerritoryDetail() {
                 })
               }
             />
-            <ChallengeActions territory={item} />
-            <ChallengeEditor key={item.name + item.targetM} territory={item} />
+            {actionable ? (
+              <>
+                <ChallengeActions territory={item} />
+                <ChallengeEditor
+                  key={item.name + item.targetM}
+                  territory={item}
+                />
+              </>
+            ) : (
+              <Label>
+                {current?.stale
+                  ? "Live territory actions are unavailable."
+                  : "Checking current ownership…"}
+              </Label>
+            )}
           </>
         ) : (
           <Notice
             title={
-              error ? "Territory unavailable" : "Territory details unavailable"
+              token && id && !current
+                ? "Loading territory"
+                : "Territory details unavailable"
             }
             detail="Open this territory from Arena or Explore."
           />

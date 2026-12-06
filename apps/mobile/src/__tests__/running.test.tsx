@@ -30,6 +30,19 @@ test("starts a free run with no territory or goal", () => {
   expect(a.goal).toBeUndefined();
   expect(a.sync).toBe("local");
 });
+
+test("keeps measured points while splitting at the antimeridian", () => {
+  const fixes = [
+    point(0, 1000, { longitude: 179.9999 }),
+    point(0, 5000, { longitude: -179.99999 }),
+    point(0, 9000, { longitude: -179.9999 }),
+  ];
+  const activity = addSamples(started("Walk", 1000, false), fixes);
+  expect(activity.segments[0].rawSamples).toEqual(fixes);
+  const result = statistics(activity, 9000);
+  expect(result.lines).toEqual([[fixes[0]], fixes.slice(1)]);
+  expect(result.distance).toBeCloseTo(meters(fixes[1], fixes[2]));
+});
 test("optional goal remains separate from distance and save status", () => {
   const a = started("Walk", 1000, true, { unit: "min", value: 10 });
   expect(finish(a, 3000)).toMatchObject({

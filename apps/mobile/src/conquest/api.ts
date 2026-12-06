@@ -30,6 +30,8 @@ async function call<T>(token: string, name: string, args = {}) {
 }
 export const territoryApi = {
   home: (token: string) => call<GameHome>(token, "funrun_game_home"),
+  detail: (token: string, id: string) =>
+    call<GameTerritory | null>(token, "funrun_territory_detail", { p_id: id }),
   viewport: (token: string, [west, south, east, north]: TerritoryBounds) =>
     call<GameTerritory[]>(token, "funrun_territories", {
       west,

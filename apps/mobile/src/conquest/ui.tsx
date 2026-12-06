@@ -50,7 +50,10 @@ export function useViewportTerritories(bounds: TerritoryBounds | undefined) {
     };
   }, [actor, bounds, needsZoom, token, revision, rememberTerritories]);
   return {
-    items: token && result?.actor === actor ? (result?.items ?? []) : [],
+    items:
+      token && bounds && !needsZoom && result?.actor === actor
+        ? (result?.items ?? [])
+        : [],
     error,
     needsZoom: !!token && needsZoom,
   };
@@ -315,29 +318,26 @@ export function CaptureSummary({
   } = usePreferences();
   if (!receipt)
     return (
-      <Label>Territory submission pending · retries when connected.</Label>
+      <Label accessibilityLiveRegion="polite">
+        Territory verification pending. FunRun retries when connected.
+      </Label>
     );
   if (receipt.status === "claimed") {
     const t = receipt.territory;
     const current = home?.territories.find((item) => item.id === t.id);
-    const type =
-      t.captureKind === "trail"
-        ? "Trail"
-        : t.captureKind === "area"
-          ? "Area"
-          : "Mixed";
     return (
       <>
         <Label style={{ color: colors.lime }}>
-          {type} captured · {formatArea(t.areaM2, units)}
+          {receipt.claimOutcome === "expanded"
+            ? "Territory expanded"
+            : "New territory captured"}{" "}
+          · {formatArea(t.areaM2, units)}
         </Label>
-        <Label>{current?.name ?? t.name}</Label>
-        {(current || !home) && (
-          <ChallengeEditor
-            key={current?.name ?? t.name}
-            territory={current ?? t}
-          />
+        {receipt.rivalAreaExcluded && (
+          <Label>Existing rival ground was excluded from this award.</Label>
         )}
+        <Label>{current?.name ?? t.name}</Label>
+        {current && <ChallengeEditor key={current.name} territory={current} />}
       </>
     );
   }
@@ -354,8 +354,20 @@ export function CaptureSummary({
         Defense confirmed · {formatDistance(receipt.eligibleM)} inside.
       </Label>
     );
+  if (receipt.status === "no_area") {
+    return (
+      <Label accessibilityLiveRegion="polite">
+        {receipt.claimOutcome === "revisited"
+          ? "You revisited your territory. No new ground was added."
+          : receipt.claimOutcome === "rival"
+            ? "The claim overlapped rival territory. No unclaimed ground qualified."
+            : "No new unclaimed territory on this route."}
+      </Label>
+    );
+  }
   return (
     <Label>
+      {receipt.status === "rejected" ? "Territory claim rejected. " : ""}
       {receipt.reason}
       {receipt.status === "short"
         ? " · " + formatDistance(receipt.eligibleM) + " eligible"

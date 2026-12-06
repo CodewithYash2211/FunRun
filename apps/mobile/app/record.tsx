@@ -472,6 +472,13 @@ export default function RecordActivity() {
     [a, ticket],
   );
   const receipt = a ? game.receipt(a) : undefined;
+  const claimed = receipt?.status === "claimed" ? receipt.territory : undefined;
+  const currentOwnership = game.home?.territories.find(
+    (item) => item.id === claimed?.id,
+  );
+  const summaryOverlay = claimed
+    ? currentOwnership && [{ ...currentOwnership, geometry: claimed.geometry }]
+    : overlay;
   useEffect(() => {
     if (a && (a.status === "finishing" || a.status === "saved"))
       void game.submit(a);
@@ -931,11 +938,7 @@ export default function RecordActivity() {
                   lines={result.lines.filter((line) => line.length > 1)}
                   position={result.lines.at(-1)?.at(-1)}
                   historical
-                  territories={
-                    receipt?.status === "claimed"
-                      ? [receipt.territory]
-                      : overlay
-                  }
+                  territories={summaryOverlay}
                 />
               </View>
             )}
@@ -951,6 +954,12 @@ export default function RecordActivity() {
                       units={prefs.units}
                     />
                     <CaptureSummary receipt={receipt} />
+                    {a.status === "saved" &&
+                      receipt &&
+                      (receipt.status === "rejected" ||
+                        receipt.status === "no_area") && (
+                        <Label>Activity saved to your history.</Label>
+                      )}
                   </>
                 )}
                 {result.splits.map((split, i) => (

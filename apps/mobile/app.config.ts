@@ -61,7 +61,12 @@ const config: ExpoConfig = {
         }
       : {}),
   },
-  extra: { eas: { projectId } },
+  extra: {
+    eas: { projectId },
+    activityBackup:
+      (signedCandidate || legacyBridge) &&
+      process.env.FUNRUN_ACTIVITY_BACKUP === "1",
+  },
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "../../assets/branding/funrun-icon.png",

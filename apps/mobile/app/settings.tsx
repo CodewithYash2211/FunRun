@@ -12,6 +12,7 @@ import { useColors } from "../src/appearance";
 import { useSession } from "../src/session";
 import { supabase, useAuth } from "../src/auth";
 import { CaptureSetting } from "../src/conquest/ui";
+import { activityBackupAvailable } from "../src/backup/availability";
 import { useSocial } from "../src/social/context";
 import {
   notificationOptions,
@@ -486,10 +487,12 @@ function ActivityData({
   const { facts } = useFitness();
   return (
     <Surface>
-      <Button
-        label="Encrypted activity backup"
-        onPress={() => router.push("/activity-backup")}
-      />
+      {activityBackupAvailable && (
+        <Button
+          label="Encrypted activity backup"
+          onPress={() => router.push("/activity-backup")}
+        />
+      )}
       <Button
         label="Export activity statistics"
         secondary

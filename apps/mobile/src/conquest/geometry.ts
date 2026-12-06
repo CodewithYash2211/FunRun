@@ -7,6 +7,19 @@ export type TerritoryOverlay = Pick<
   "id" | "geometry" | "state" | "mine"
 >;
 
+export function territoryColors(
+  territory: Pick<GameTerritory, "mine" | "state">,
+) {
+  const color = territory.mine ? colors.lime : colors.coral;
+  const outline =
+    territory.state === "contested"
+      ? colors.violet
+      : territory.state === "attempt"
+        ? colors.aqua
+        : color;
+  return { color, outline };
+}
+
 export function territoryFeatures(
   territories: TerritoryOverlay[],
 ): GeoJSON.FeatureCollection<TerritoryGeometry> {
@@ -21,12 +34,7 @@ export function territoryFeatures(
               geometry: t.geometry,
               properties: {
                 id: t.id,
-                color:
-                  t.state === "contested"
-                    ? colors.violet
-                    : t.mine
-                      ? colors.lime
-                      : colors.coral,
+                ...territoryColors(t),
               },
             },
           ]

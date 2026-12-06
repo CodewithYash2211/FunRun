@@ -12,6 +12,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { Button, Label } from "../../src/ui";
 
 import { useColors } from "../../src/appearance";
+import { colors, tokens } from "../../src/theme";
 import { demoAllowed, useSession } from "../../src/session";
 import { DemoMap } from "../../src/maps/DemoMap";
 import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
@@ -177,6 +178,45 @@ export default function Explore() {
                 onValueChange={(territories) => update({ territories })}
               />
             </View>
+          </View>
+        )}
+        {prefs.territories && liveTerritories.items.length > 0 && (
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              columnGap: tokens.space[3],
+              rowGap: tokens.space[1],
+              paddingHorizontal: tokens.space[4],
+              paddingBottom: tokens.space[2],
+            }}
+          >
+            {[
+              ["Yours", colors.lime],
+              ["Rival", colors.coral],
+              ["Attack", colors.aqua],
+              ["Defense", colors.violet],
+            ].map(([label, color]) => (
+              <View
+                key={label}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: tokens.space[1],
+                }}
+              >
+                <View
+                  style={{
+                    height: 8,
+                    width: 8,
+                    borderColor: color,
+                    borderWidth: 2,
+                    borderRadius: 4,
+                  }}
+                />
+                <Label style={{ fontSize: 11 }}>{label}</Label>
+              </View>
+            ))}
           </View>
         )}
         <View style={{ flex: 1 }}>

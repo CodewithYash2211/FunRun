@@ -11,7 +11,7 @@ import { Avatar } from "../fitness/ui";
 import { distanceLabel } from "../fitness/model";
 import { usePreferences } from "../fitness/preferences";
 import { useConquest } from "./context";
-import { formatArea, territoryOutline } from "./geometry";
+import { formatArea, territoryColors, territoryOutline } from "./geometry";
 import { DefenseCountdown } from "./ui";
 import { useSocial } from "../social/context";
 import { openAthlete } from "../social/presentation";
@@ -31,7 +31,7 @@ export function TerritoryThumbnail({
 }) {
   const c = useColors();
   const outline = territoryOutline(territory.geometry);
-  const color = territory.state === "contested" ? c.coral : c.lime;
+  const { color, outline: stroke } = territoryColors(territory);
   return (
     <View
       accessibilityLabel={
@@ -53,7 +53,7 @@ export function TerritoryThumbnail({
             fillRule="evenodd"
             fill={color}
             fillOpacity={0.2}
-            stroke={color}
+            stroke={stroke}
             strokeWidth={2.5}
           />
         </Svg>

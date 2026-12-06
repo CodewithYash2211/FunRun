@@ -37,8 +37,18 @@ export interface ChallengeTicket {
 }
 
 export type GameplayReceipt =
-  | { status: "claimed"; territory: GameTerritory }
-  | { status: "no_area" | "rejected"; reason: string }
+  | {
+      status: "claimed";
+      territory: GameTerritory;
+      claimOutcome?: "captured" | "expanded";
+      rivalAreaExcluded?: boolean;
+    }
+  | {
+      status: "no_area";
+      reason: string;
+      claimOutcome?: "no_area" | "revisited" | "rival";
+    }
+  | { status: "rejected"; reason: string }
   | { status: "short"; eligibleM: number; reason: string }
   | { status: "contested"; eligibleM: number; deadline: string }
   | { status: "defended"; eligibleM: number };
