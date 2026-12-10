@@ -1,5 +1,13 @@
 # Progress
 
+## Task 015C integrated secure Android candidate
+
+- Implemented. Private ARM64 `1.0.3-rc.1` build with dedicated signing, embedded runtime `1.0.2-native.2`, and disabled OTA and Activity Backup. Previous APK hashes are preserved.
+- Tested. TypeScript, ESLint, 54 focused tests, Android Hermes bundling, native release lint, release assembly, APK signature and embedded configuration. Production guard, integrity and Cron passed their read-only checks.
+- In progress. Private field and visual verification on an authorized spare Android phone.
+- Blocked. Physical verification awaits a device. Gameplay field tests need staging. Native transparent PNG remains unavailable in the accepted Story Studio implementation. Public release remains gated on signing migration and verification.
+- Planned. Follow the Task 015C spare-device checklist for cold startup, gameplay, GPS and Story Studio sharing.
+
 ## Task 015B controlled production deployment
 
 - Implemented. Owner-approved migration 013 committed on the FunRun production database at 19:00:40 IST on 6 December 2026. The separately gated profile grant migration was excluded.

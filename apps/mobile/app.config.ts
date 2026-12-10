@@ -13,11 +13,20 @@ const projectId = "160f1724-a504-415f-b959-e1b9b1a7af92";
 const updateChannel = process.env.FUNRUN_UPDATE_CHANNEL ?? "production";
 const signedCandidate = process.env.FUNRUN_ANDROID_SECURE_RELEASE === "1";
 const legacyBridge = process.env.FUNRUN_ANDROID_LEGACY_BRIDGE === "1";
+const integratedCandidate = process.env.FUNRUN_ANDROID_RELEASE_CANDIDATE === "1";
 if (signedCandidate && legacyBridge) {
   throw new Error("Choose exactly one FunRun Android signing mode.");
 }
 if (updateChannel !== "preview" && updateChannel !== "production") {
   throw new Error("FUNRUN_UPDATE_CHANNEL must be preview or production.");
+}
+if (
+  integratedCandidate &&
+  (!signedCandidate || updateChannel !== "production")
+) {
+  throw new Error(
+    "The integrated candidate requires dedicated signing and the bundled update configuration.",
+  );
 }
 const previewCertificate =
   signedCandidate && updateChannel === "preview"
@@ -46,7 +55,7 @@ const config: ExpoConfig = {
   slug: brand.slug,
   owner: "yashvaidya",
   scheme: brand.scheme,
-  version: "1.0.2",
+  version: integratedCandidate ? "1.0.3-rc.1" : "1.0.2",
   // Bump the runtime and rebuild whenever the native contract changes.
   runtimeVersion: signedCandidate ? "1.0.2-native.2" : "1.0.2-native.1",
   updates: {
@@ -64,6 +73,7 @@ const config: ExpoConfig = {
   extra: {
     eas: { projectId },
     activityBackup:
+      !integratedCandidate &&
       (signedCandidate || legacyBridge) &&
       process.env.FUNRUN_ACTIVITY_BACKUP === "1",
   },
@@ -101,7 +111,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
   android: {
     package: "com.funrun.mobile",
-    versionCode: signedCandidate ? 3 : 2,
+    versionCode: integratedCandidate ? 4 : signedCandidate ? 3 : 2,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: "../../assets/branding/funrun-adaptive-foreground.png",

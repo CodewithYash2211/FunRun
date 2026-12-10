@@ -6,6 +6,7 @@ param(
     [ValidateSet('preview', 'production')]
     [string]$Channel = 'production',
     [switch]$LegacyBridge,
+    [switch]$ReleaseCandidate,
     [switch]$Offline,
     [switch]$SkipAndroidLint,
     [string]$DependencyCache
@@ -101,6 +102,7 @@ if ($Action -eq 'Backup') {
 # Both child processes and verified test APKs stay local.
 $mobile = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../apps/mobile')).ProviderPath
 if ($LegacyBridge -and $Channel -ne 'production') { throw 'The private legacy bridge uses the bundled app only.' }
+if ($ReleaseCandidate -and ($LegacyBridge -or $Channel -ne 'production')) { throw 'The integrated candidate uses dedicated signing and bundled JavaScript only.' }
 $local = $null
 try {
     if ($LegacyBridge) {
@@ -113,6 +115,10 @@ try {
         $env:FUNRUN_ANDROID_RELEASE_PASSWORD = [System.Net.NetworkCredential]::new('', $local).Password
         $env:FUNRUN_ANDROID_SECURE_RELEASE = '1'
         $artifactName = "FunRun-Secure-Migration-$Channel.apk"
+        if ($ReleaseCandidate) {
+            $env:FUNRUN_ANDROID_RELEASE_CANDIDATE = '1'
+            $artifactName = 'FunRun-1.0.3-rc.1-arm64.apk'
+        }
         $fingerprint = Show-Fingerprint
     }
     $env:FUNRUN_UPDATE_CHANNEL = $Channel
@@ -144,7 +150,7 @@ try {
             if ($verificationExit -ne 0 -or $certificates.Count -ne 1 -or $certificates[0] -ne $fingerprint) {
                 throw 'The APK did not verify with the expected signing certificate.'
             }
-            $private = Join-Path $OwnerDirectory 'migration-apks'
+            $private = Join-Path $OwnerDirectory $(if ($ReleaseCandidate) { 'candidate-apks' } else { 'migration-apks' })
             New-Item -ItemType Directory -Path $private -Force | Out-Null
             $verifiedApk = Join-Path $private $artifactName
             Copy-Item -LiteralPath $apk.ProviderPath -Destination $verifiedApk
@@ -153,5 +159,5 @@ try {
     } finally { Pop-Location }
 } finally {
     if ($local) { $local.Dispose() }
-    Remove-Item Env:FUNRUN_ANDROID_RELEASE_KEYSTORE, Env:FUNRUN_ANDROID_RELEASE_PASSWORD, Env:FUNRUN_ANDROID_SECURE_RELEASE, Env:FUNRUN_ANDROID_LEGACY_BRIDGE, Env:FUNRUN_UPDATE_CHANNEL, Env:FUNRUN_ANDROID_DEPENDENCY_CACHE -ErrorAction SilentlyContinue
+    Remove-Item Env:FUNRUN_ANDROID_RELEASE_KEYSTORE, Env:FUNRUN_ANDROID_RELEASE_PASSWORD, Env:FUNRUN_ANDROID_SECURE_RELEASE, Env:FUNRUN_ANDROID_LEGACY_BRIDGE, Env:FUNRUN_ANDROID_RELEASE_CANDIDATE, Env:FUNRUN_UPDATE_CHANNEL, Env:FUNRUN_ANDROID_DEPENDENCY_CACHE -ErrorAction SilentlyContinue
 }
