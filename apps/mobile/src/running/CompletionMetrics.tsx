@@ -7,7 +7,9 @@ import {
   activityFacts,
   activityMilestones,
   distanceLabel,
+  elevationLabel,
   paceLabel,
+  stablePace,
   type Units,
 } from "../fitness/model";
 import { Metric } from "../fitness/ui";
@@ -88,15 +90,12 @@ export function CompletionMetrics({
           <Metric label="Moving time" value={clock(result.moving)} />
           <Metric
             label="Avg. pace"
-            value={paceLabel(
-              result.distance >= 25 && result.moving >= 5 ? result.pace : null,
-              units,
-            )}
+            value={paceLabel(stablePace(result.distance, result.moving), units)}
           />
           {result.gain !== null && (
             <Metric
               label="Elevation gain"
-              value={Math.round(result.gain) + " m"}
+              value={elevationLabel(result.gain, units)}
             />
           )}
         </View>

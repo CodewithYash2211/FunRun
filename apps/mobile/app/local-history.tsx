@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Label, Page } from "../src/ui";
@@ -7,28 +7,45 @@ import { useColors } from "../src/appearance";
 import { useFitness } from "../src/fitness/use-fitness";
 import { usePreferences } from "../src/fitness/preferences";
 import { ActivityRow, Field, Section, Tabs } from "../src/fitness/ui";
+import {
+  filterActivities,
+  validHistoryRange,
+  type HistorySort,
+} from "../src/fitness/activity-history";
 
 export default function LocalHistory() {
   const colors = useColors();
-  const { legacy } = useLocalSearchParams<{ legacy?: string }>();
+  const { legacy, date } = useLocalSearchParams<{
+    legacy?: string;
+    date?: string;
+  }>();
   const archive = legacy === "yes";
   const { facts, loaded, error, owner } = useFitness(archive);
   const {
     prefs: { units },
   } = usePreferences();
   const [type, setType] = useState<"All" | "Run" | "Walk">("All");
-  const [sort, setSort] = useState<"Newest" | "Oldest" | "Distance">("Newest");
+  const [sort, setSort] = useState<HistorySort>("Newest");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(15);
-  const filtered = facts.filter(
-    ({ a }) =>
-      (type === "All" || a.mode === type) &&
-      (a.name || "Outdoor " + a.mode.toLowerCase())
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
-  if (sort === "Oldest") filtered.reverse();
-  if (sort === "Distance") filtered.sort((a, b) => b.m.distance - a.m.distance);
+  const [dates, setDates] = useState({ from: "", through: "" });
+  const [applied, setApplied] = useState(dates);
+  const [showDates, setShowDates] = useState(false);
+  const [dateError, setDateError] = useState(false);
+  useEffect(() => {
+    if (!date || !validHistoryRange(date, date)) return;
+    const next = { from: date, through: date };
+    setDates(next);
+    setApplied(next);
+    setLimit(15);
+    setShowDates(true);
+  }, [date]);
+  const filtered = filterActivities(facts, {
+    ...applied,
+    mode: type,
+    sort,
+    query,
+  });
   let group = "";
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ink }}>
@@ -55,10 +72,63 @@ export default function LocalHistory() {
               onChange={setType}
             />
             <Tabs
-              values={["Newest", "Oldest", "Distance"]}
+              values={["Newest", "Oldest", "Distance", "Duration"]}
               value={sort}
               onChange={setSort}
             />
+            <Button
+              label={showDates ? "Hide date filters" : "Date range"}
+              secondary
+              onPress={() => setShowDates(!showDates)}
+            />
+            {showDates && (
+              <>
+                <Field
+                  value={dates.from}
+                  onChangeText={(from) => setDates({ ...dates, from })}
+                  accessibilityLabel="From date"
+                  placeholder="From YYYY-MM-DD"
+                  autoCapitalize="none"
+                  maxLength={10}
+                />
+                <Field
+                  value={dates.through}
+                  onChangeText={(through) => setDates({ ...dates, through })}
+                  accessibilityLabel="Through date"
+                  placeholder="Through YYYY-MM-DD"
+                  autoCapitalize="none"
+                  maxLength={10}
+                />
+                {dateError && (
+                  <Label>Enter valid dates in order using YYYY-MM-DD.</Label>
+                )}
+                <Button
+                  label="Apply dates"
+                  secondary
+                  onPress={() => {
+                    if (!validHistoryRange(dates.from, dates.through)) {
+                      setDateError(true);
+                      return;
+                    }
+                    setDateError(false);
+                    setApplied(dates);
+                    setLimit(15);
+                  }}
+                />
+                <Button
+                  label="Clear dates"
+                  secondary
+                  onPress={() => {
+                    const empty = { from: "", through: "" };
+                    setDates(empty);
+                    setApplied(empty);
+                    setDateError(false);
+                    setLimit(15);
+                    router.setParams({ date: undefined });
+                  }}
+                />
+              </>
+            )}
             {error ? (
               <Label>Could not load activities.</Label>
             ) : !loaded ? (
@@ -75,7 +145,8 @@ export default function LocalHistory() {
                   undefined,
                   { month: "long", year: "numeric" },
                 );
-                const heading = sort !== "Distance" && month !== group;
+                const heading =
+                  (sort === "Newest" || sort === "Oldest") && month !== group;
                 group = month;
                 return heading ? (
                   <Section key={item.a.id} title={month}>

@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Pressable } from "react-native";
 import { Label } from "../ui";
 import {
   activityEndpoints,
   activityRouteGeometry,
   indiaCenter,
+  replayMarker,
   type MapProps,
 } from "./running-map-types";
 import type { Camera } from "@rnmapbox/maps";
@@ -15,6 +16,7 @@ import { mapStyles } from "./styles";
 export default function RunningMap({
   lines = [],
   position,
+  replayPosition,
   historical,
   territories,
   onTerritory,
@@ -70,7 +72,9 @@ export default function RunningMap({
   const center = latest
     ? ([latest.longitude, latest.latitude] as [number, number])
     : indiaCenter;
-  const points = lines.flat();
+  const points = useMemo(() => lines.flat(), [lines]);
+  const geometry = useMemo(() => activityRouteGeometry(lines), [lines]);
+  const endpoints = useMemo(() => activityEndpoints(lines), [lines]);
   const focus = () => {
     if (historical && points.length > 1) {
       const bounds = points.reduce(
@@ -205,10 +209,7 @@ export default function RunningMap({
             />
           </ShapeSource>
         )}
-        <ShapeSource
-          id={historical ? "history" : "route"}
-          shape={activityRouteGeometry(lines)}
-        >
+        <ShapeSource id={historical ? "history" : "route"} shape={geometry}>
           <LineLayer
             id="activity-line"
             style={{
@@ -220,7 +221,7 @@ export default function RunningMap({
           />
         </ShapeSource>
         {historical && lines.length > 0 && (
-          <ShapeSource id="activity-endpoints" shape={activityEndpoints(lines)}>
+          <ShapeSource id="activity-endpoints" shape={endpoints}>
             <CircleLayer
               id="endpoint-markers"
               style={{
@@ -228,6 +229,22 @@ export default function RunningMap({
                 circleRadius: 5,
                 circleStrokeWidth: 2,
                 circleStrokeColor: "#07111F",
+              }}
+            />
+          </ShapeSource>
+        )}
+        {replayPosition && (
+          <ShapeSource
+            id="replay-position"
+            shape={replayMarker(replayPosition)}
+          >
+            <CircleLayer
+              id="replay-marker"
+              style={{
+                circleColor: "#087a71",
+                circleRadius: 7,
+                circleStrokeWidth: 2,
+                circleStrokeColor: "#fff",
               }}
             />
           </ShapeSource>

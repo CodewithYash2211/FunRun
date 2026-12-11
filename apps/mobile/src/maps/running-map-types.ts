@@ -4,11 +4,31 @@ import type { TerritoryOverlay } from "../conquest/geometry";
 export interface MapProps {
   lines?: Sample[][];
   position?: Sample;
+  replayPosition?: Pick<Sample, "latitude" | "longitude">;
   historical?: boolean;
   territories?: TerritoryOverlay[];
   onTerritory?: (id: string) => void;
   onViewport?: (bounds: TerritoryBounds) => void;
   cameraTarget?: { center: [number, number]; zoom: number };
+}
+export function replayMarker(
+  position?: MapProps["replayPosition"],
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: "FeatureCollection",
+    features: position
+      ? [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "Point",
+              coordinates: [position.longitude, position.latitude],
+            },
+          },
+        ]
+      : [],
+  };
 }
 export const indiaCenter: [number, number] = [79, 22];
 

@@ -7,6 +7,7 @@ import {
   activityEndpoints,
   activityRouteGeometry,
   indiaCenter,
+  replayMarker,
   type MapProps,
 } from "./running-map-types";
 import { territoryFeatures } from "../conquest/geometry";
@@ -16,6 +17,7 @@ import { mapStyles } from "./styles";
 export default function RunningMap({
   lines = [],
   position,
+  replayPosition,
   historical,
   territories,
   onViewport,
@@ -136,6 +138,21 @@ export default function RunningMap({
           "circle-stroke-color": "#07111F",
         },
       });
+      instance.addSource("replay-position", {
+        type: "geojson",
+        data: replayMarker(),
+      });
+      instance.addLayer({
+        id: "replay-marker",
+        type: "circle",
+        source: "replay-position",
+        paint: {
+          "circle-color": "#087a71",
+          "circle-radius": 7,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#fff",
+        },
+      });
       setStyleVersion((v) => v + 1);
       set("ready");
       viewport();
@@ -180,6 +197,13 @@ export default function RunningMap({
       )?.setData(territoryFeatures(territories ?? []));
     }
   }, [status, territories, styleVersion]);
+  useEffect(() => {
+    if (status === "ready")
+      (
+        map.current?.getSource("replay-position") as
+          mapboxgl.GeoJSONSource | undefined
+      )?.setData(replayMarker(replayPosition));
+  }, [status, styleVersion, replayPosition]);
   const last = position ?? lines.at(-1)?.at(-1);
   const focus = () => {
     if (historical && lines.some((l) => l.length > 1)) {

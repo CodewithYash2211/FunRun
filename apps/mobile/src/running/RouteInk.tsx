@@ -1,33 +1,51 @@
-import React from "react";
-import Svg, { Polyline } from "react-native-svg";
+import React, { useMemo } from "react";
+import Svg, { Circle, Polyline } from "react-native-svg";
 import { drawableRouteLines, type Sample } from "./model";
 export function RouteInk({
   lines,
   height = 180,
+  position,
 }: {
   lines: Sample[][];
   height?: number | "100%";
+  position?: Pick<Sample, "latitude" | "longitude">;
 }) {
-  const paths = drawableRouteLines(lines);
-  const points = paths.flat();
-  if (!points.length) return null;
-  const origin = points[0],
-    scale = Math.cos((origin.latitude * Math.PI) / 180);
-  const xy = (p: Sample) => [
-    (p.longitude - origin.longitude) * scale,
-    -(p.latitude - origin.latitude),
-  ];
-  const all = points.map(xy);
-  const [left, top, right, bottom] = all.reduce(
-    ([l, t, r, b], [x, y]) => [
-      Math.min(l, x),
-      Math.min(t, y),
-      Math.max(r, x),
-      Math.max(b, y),
-    ],
-    [0, 0, 0, 0],
-  );
-  const ratio = 160 / Math.max(right - left, bottom - top, 0.000001);
+  const outline = useMemo(() => {
+    const paths = drawableRouteLines(lines),
+      points = paths.flat();
+    if (!points.length) return;
+    const origin = points[0],
+      scale = Math.cos((origin.latitude * Math.PI) / 180);
+    const project = (p: Pick<Sample, "latitude" | "longitude">) => [
+      (((p.longitude - origin.longitude + 540) % 360) - 180) * scale,
+      origin.latitude - p.latitude,
+    ];
+    const [left, top, right, bottom] = points
+      .map(project)
+      .reduce(
+        ([l, t, r, b], [x, y]) => [
+          Math.min(l, x),
+          Math.min(t, y),
+          Math.max(r, x),
+          Math.max(b, y),
+        ],
+        [0, 0, 0, 0],
+      );
+    const ratio = 160 / Math.max(right - left, bottom - top, 0.000001);
+    const xy = (p: Parameters<typeof project>[0]) => {
+      const [x, y] = project(p);
+      return [
+        100 + (x - (left + right) / 2) * ratio,
+        90 + (y - (top + bottom) / 2) * ratio,
+      ];
+    };
+    return {
+      xy,
+      paths: paths.map((line) => line.map((p) => xy(p).join(",")).join(" ")),
+    };
+  }, [lines]);
+  if (!outline) return null;
+  const marker = position ? outline.xy(position) : undefined;
   return (
     <Svg
       width="100%"
@@ -35,18 +53,10 @@ export function RouteInk({
       viewBox="0 0 200 180"
       accessibilityLabel="Recorded route outline"
     >
-      {paths.map((line, i) => (
+      {outline.paths.map((line, i) => (
         <Polyline
           key={i}
-          points={line
-            .map((p) => {
-              const [x, y] = xy(p);
-              return [
-                100 + (x - (left + right) / 2) * ratio,
-                90 + (y - (top + bottom) / 2) * ratio,
-              ].join(",");
-            })
-            .join(" ")}
+          points={line}
           fill="none"
           stroke="#C7FF4A"
           strokeWidth={4}
@@ -54,6 +64,16 @@ export function RouteInk({
           strokeLinejoin="round"
         />
       ))}
+      {marker && (
+        <Circle
+          cx={marker[0]}
+          cy={marker[1]}
+          r={5}
+          fill="#087a71"
+          stroke="#fff"
+          strokeWidth={2}
+        />
+      )}
     </Svg>
   );
 }

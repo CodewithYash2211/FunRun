@@ -25,6 +25,8 @@ import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
 import { useColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
 import { CompletionMetrics } from "../src/running/CompletionMetrics";
+import { ActivityAnalysis } from "../src/fitness/ActivityAnalysis";
+import { withActivityDetails } from "../src/fitness/activity-history";
 import { useConquest } from "../src/conquest/context";
 import { CaptureSummary, ChallengeSetup } from "../src/conquest/ui";
 import {
@@ -135,7 +137,9 @@ export default function RecordActivity() {
   const [count, setCount] = useState<number | null>(null);
   const [startStatus, setStartStatus] = useState("");
   const [deleteSaved, setDeleteSaved] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<string>();
+  const [notes, setNotes] = useState("");
+  const [analysisId, showAnalysis] = useState<string>();
   const countdownController = useRef<AbortController>(null);
   const checkingPermissions = useRef(false);
   const [foreground, setForeground] = useState(
@@ -556,14 +560,16 @@ export default function RecordActivity() {
   const saveEdit = () =>
     void perform(async () => {
       if (!a || a.status !== "saved") return;
-      const updated = { ...a, name: name.trim() || undefined };
+      let updated: Activity | undefined;
       await writeSaved(a.id, (record) => {
-        if (!canReadActivity(record, owner, fromArchive))
-          throw Error("Activity is unavailable.");
-        return { ...record, name: updated.name };
+        updated = withActivityDetails(record, owner, fromArchive, {
+          name,
+          notes,
+        });
+        return updated;
       });
-      set(updated);
-      setEditing(false);
+      if (updated) set(updated);
+      setEditing(undefined);
     });
   const removeSaved = () =>
     void perform(async () => {
@@ -971,11 +977,6 @@ export default function RecordActivity() {
                       )}
                   </>
                 )}
-                {result.splits.map((split, i) => (
-                  <Label key={i}>
-                    Km {i + 1} · {clock(split)}
-                  </Label>
-                ))}
               </>
             )}
             {a.status === "finishing" && (
@@ -1008,7 +1009,7 @@ export default function RecordActivity() {
             )}
             {a.status === "saved" && (
               <>
-                {editing ? (
+                {editing === a.id ? (
                   <>
                     <Field
                       value={name}
@@ -1016,25 +1017,55 @@ export default function RecordActivity() {
                       accessibilityLabel="Activity name"
                       maxLength={80}
                     />
+                    <Field
+                      value={notes}
+                      onChangeText={setNotes}
+                      accessibilityLabel="Private activity notes"
+                      placeholder="Private notes (optional)"
+                      multiline
+                      maxLength={1000}
+                    />
                     <Button
-                      label="Save name"
+                      label="Save activity details"
                       onPress={saveEdit}
                       loading={busy}
                     />
                     <Button
                       label="Cancel editing"
                       secondary
-                      onPress={() => setEditing(false)}
+                      onPress={() => setEditing(undefined)}
                     />
                   </>
                 ) : (
-                  <Button
-                    label="Edit activity name"
-                    secondary
-                    onPress={() => {
-                      setName(a.name ?? "");
-                      setEditing(true);
-                    }}
+                  <>
+                    {a.notes && <Label>{a.notes}</Label>}
+                    <Button
+                      label="Edit activity details"
+                      secondary
+                      onPress={() => {
+                        setName(a.name ?? "");
+                        setNotes(a.notes ?? "");
+                        setEditing(a.id);
+                      }}
+                    />
+                  </>
+                )}
+                <Button
+                  label={
+                    analysisId === a.id
+                      ? "Hide activity analysis"
+                      : "Activity analysis"
+                  }
+                  secondary
+                  onPress={() =>
+                    showAnalysis(analysisId === a.id ? undefined : a.id)
+                  }
+                />
+                {analysisId === a.id && (
+                  <ActivityAnalysis
+                    key={a.id}
+                    activity={a}
+                    units={prefs.units}
                   />
                 )}
                 <Button

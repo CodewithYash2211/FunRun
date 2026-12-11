@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
 import { useColors } from "../appearance";
 import {
   Notice,
@@ -12,20 +13,22 @@ import {
 import { formatArea } from "../conquest/geometry";
 import { clock } from "../running/model";
 import { tokens } from "../theme";
-import { Label, type IconName } from "../ui";
+import { Button, Label, type IconName } from "../ui";
 import {
   distanceLabel,
   fitness,
+  elevationLabel,
   metersPerUnit,
   paceLabel,
   periods,
-  records,
+  periodComparison,
   totals,
   type Fact,
   type Period,
   type Units,
 } from "./model";
 import { IconAction, Metric } from "./ui";
+import { personalBests, recordDistances } from "./personal-records";
 
 function DistanceChart({
   series,
@@ -157,15 +160,21 @@ export function Analytics({
   facts,
   units,
   largest,
+  goalsAvailable = true,
 }: {
   facts: Fact[];
   units: Units;
   largest?: number;
+  goalsAvailable?: boolean;
 }) {
   const c = useColors();
   const [period, setPeriod] = useState<Period>("Week");
   const view = fitness(facts, period);
-  const rec = records(view.selected);
+  const rec = useMemo(() => personalBests(facts), [facts]);
+  const comparison =
+    period === "Week" || period === "Month"
+      ? periodComparison(facts, period)
+      : undefined;
   const run = totals(view.selected.filter((v) => v.a.mode === "Run"));
   const walk = totals(view.selected.filter((v) => v.a.mode === "Walk"));
   const metrics = [
@@ -179,63 +188,86 @@ export function Analytics({
     ["Elapsed time", clock(view.elapsed)],
     ...(view.gain === null
       ? []
-      : [["Elevation gain", Math.round(view.gain).toLocaleString() + " m"]]),
+      : [["Elevation gain", elevationLabel(view.gain, units)]]),
   ];
   const recordRows: { label: string; value: string; icon: IconName }[] = [
-    ...(rec.longest > 0
+    ...(rec.longestM > 0
       ? [
           {
             label: "Longest activity",
-            value: distanceLabel(rec.longest, units),
+            value: distanceLabel(rec.longestM, units),
             icon: "trophy" as const,
           },
         ]
       : []),
-    ...(rec.run > 0
+    ...(rec.longestRunM > 0
       ? [
           {
             label: "Longest run",
-            value: distanceLabel(rec.run, units),
+            value: distanceLabel(rec.longestRunM, units),
             icon: "run" as const,
           },
         ]
       : []),
-    ...(rec.walk > 0
+    ...(rec.longestWalkM > 0
       ? [
           {
             label: "Longest walk",
-            value: distanceLabel(rec.walk, units),
+            value: distanceLabel(rec.longestWalkM, units),
             icon: "walk" as const,
           },
         ]
       : []),
-    ...(rec.fastest !== null
+    ...(rec.averageRunPace !== null
       ? [
           {
             label: "Fastest average run pace",
-            value: paceLabel(rec.fastest, units),
+            value: paceLabel(rec.averageRunPace, units),
             icon: "clock" as const,
           },
         ]
       : []),
-    ...(rec.split !== null
+    ...(rec.longestElapsedSeconds > 0
       ? [
           {
-            label: "Fastest 1 km split",
-            value: clock(rec.split),
-            icon: "pulse" as const,
+            label: "Longest elapsed activity",
+            value: clock(rec.longestElapsedSeconds),
+            icon: "clock" as const,
           },
         ]
       : []),
-    ...(view.mostActiveWeek > 0
+    ...(rec.bestWeekM > 0
       ? [
           {
             label: "Best weekly distance",
-            value: distanceLabel(view.mostActiveWeek, units),
+            value: distanceLabel(rec.bestWeekM, units),
             icon: "calendar" as const,
           },
         ]
       : []),
+    ...(rec.bestMonthM > 0
+      ? [
+          {
+            label: "Best monthly distance",
+            value: distanceLabel(rec.bestMonthM, units),
+            icon: "calendar" as const,
+          },
+        ]
+      : []),
+    ...recordDistances.flatMap(({ label }) =>
+      (["Run", "Walk"] as const).flatMap((mode) => {
+        const seconds = rec.times[label][mode];
+        return seconds === null
+          ? []
+          : [
+              {
+                label: `Fastest ${label} ${mode.toLowerCase()}`,
+                value: clock(seconds),
+                icon: "pulse" as const,
+              },
+            ];
+      }),
+    ),
     ...(largest
       ? [
           {
@@ -249,6 +281,13 @@ export function Analytics({
   return (
     <>
       <Segmented options={periods} value={period} onChange={setPeriod} />
+      {goalsAvailable && (
+        <Button
+          label="Personal goals"
+          secondary
+          onPress={() => router.push("/fitness-goals")}
+        />
+      )}
       <Surface
         style={{ padding: 16, borderTopColor: c.lime, borderTopWidth: 2 }}
       >
@@ -282,6 +321,48 @@ export function Analytics({
           </Surface>
         ))}
       </View>
+      {comparison && (
+        <Surface>
+          <Label>
+            This {period.toLowerCase()} to date vs previous full{" "}
+            {period.toLowerCase()}
+          </Label>
+          {comparison.changes.map(({ metric, percent }) => {
+            const label = {
+              distance: "Distance",
+              count: "Activities",
+              moving: "Moving time",
+              activeDays: "Active days",
+            }[metric];
+            const format = (value: number) =>
+              metric === "distance"
+                ? distanceLabel(value, units)
+                : metric === "moving"
+                  ? clock(value)
+                  : String(value);
+            return (
+              <Row
+                key={metric}
+                title={label}
+                value={format(comparison.current[metric])}
+                detail={`Previous ${format(comparison.previous[metric])}${percent === null ? "" : ` · ${percent > 0 ? "+" : ""}${Math.round(percent)}%`}`}
+              />
+            );
+          })}
+          {(["run", "walk"] as const).map((mode) => {
+            const current = comparison.current[mode],
+              previous = comparison.previous[mode];
+            return (
+              <Row
+                key={mode}
+                title={mode === "run" ? "Runs" : "Walks"}
+                value={`${current.count} · ${distanceLabel(current.distance, units)}`}
+                detail={`Previous ${previous.count} · ${distanceLabel(previous.distance, units)} · ${clock(previous.moving)} moving`}
+              />
+            );
+          })}
+        </Surface>
+      )}
       {!!view.count && (
         <>
           <SectionTitle title="Run and Walk" />
@@ -307,7 +388,7 @@ export function Analytics({
       )}
       {!!recordRows.length && (
         <>
-          <SectionTitle title="Personal records" />
+          <SectionTitle title="All-time personal records" />
           {recordRows.map((row) => (
             <Row
               key={row.label}
@@ -329,9 +410,17 @@ export function Analytics({
           </Label>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
             {view.calendar.map((day) => (
-              <View
+              <Pressable
                 key={day.date}
                 accessible
+                accessibilityRole="button"
+                disabled={!day.active}
+                onPress={() =>
+                  router.push({
+                    pathname: "/local-history",
+                    params: { date: day.key },
+                  })
+                }
                 accessibilityLabel={
                   day.date + (day.active ? " active" : " no activity")
                 }

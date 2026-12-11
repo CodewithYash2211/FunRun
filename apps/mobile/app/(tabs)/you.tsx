@@ -143,6 +143,7 @@ export default function You() {
           facts={facts}
           units={units}
           largest={social?.competitive.largest ?? undefined}
+          goalsAvailable={!demo}
         />
       )}
       {tab === "Territories" &&
