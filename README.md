@@ -66,7 +66,7 @@ The disposable database checks use an optional local test runtime. Installation 
 
 ## Hosted setup
 
-Apply the database migrations in order to a new Supabase project. The hosted FunRun project is on [migration 011](database/migrations/202611300011_community_challenges.sql), which adds the challenge catalog and private participation. Territory challenge progress comes from verified gameplay events. Fitness challenge progress is calculated from accepted GPS data on the device. Keep the existing `funrun-resolve-defense` Cron job active. The [Task 011 report](docs/TASK_011_FINAL_EXPERIENCE_REPORT.md) records verification and release commands.
+The hosted FunRun project includes the [community challenge migration](database/migrations/202611300011_community_challenges.sql) and the approved [migration 013 gameplay integrity update](docs/TASK_015B_PRODUCTION_DEPLOYMENT_REPORT.md). Territory challenge progress comes from verified gameplay events. Fitness challenge progress is computed on the device. Keep `funrun-resolve-defense` active. The [Task 018 readiness report](docs/TASK_018_FINAL_READINESS_REPORT.md) records pending migration approvals and the integrated verification status.
 
 ## Verification
 

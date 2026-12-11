@@ -1,5 +1,13 @@
 # Progress
 
+## Task 018 final readiness
+
+- Implemented. Matched elapsed-time comparisons, explicit limited GPS coverage in split analysis, Home recovery from invalid routes, and the [Claude UI handoff](CLAUDE_FINAL_UI_HANDOFF.md).
+- Tested. 125 mobile tests, six API tests, TypeScript, affected-file lint and isolated browser checks. Reviewed existing hosted-compatible migration 014 and rollback evidence.
+- In progress. Separate premium UI worktree handoff.
+- Blocked. Migration 014 field calibration, secure signing transition and release approvals remain pending. Migration 012 requires independent approval.
+- Planned. Follow the [final integrated Android checklist](TASK_018_FINAL_READINESS_REPORT.md#final-integrated-android-checklist) on spare devices and authorized staging.
+
 ## Task 017 fitness experience
 
 - Implemented. Measured kilometer and mile splits, pace and elevation analysis, local route replay, personal bests, weekly and monthly comparisons, private fitness goals, and scoped history filters and notes.
