@@ -1,5 +1,13 @@
 # Progress
 
+## Task 017 fitness experience
+
+- Implemented. Measured kilometer and mile splits, pace and elevation analysis, local route replay, personal bests, weekly and monthly comparisons, private fitness goals, and scoped history filters and notes.
+- Tested. 123 mobile tests, six API tests, workspace TypeScript and lint, API build, Android Hermes export, and an isolated Chrome walkthrough of history, replay, Stats, and goals.
+- In progress. Premium presentation handoff uses the typed contracts in the [Task 017 report](TASK_017_FITNESS_EXPERIENCE_REPORT.md).
+- Blocked. Native field verification awaits an approved Android build. Production signing and release gates remain in place.
+- Planned. Verify replay on native Mapbox and compare measured pace and altitude against a physical outdoor session with a pause and screen-off recording.
+
 ## Task 016 GPS and competitive integrity
 
 - Implemented. Stationary time correction, isolated GPS spike rejection, duplicate fix recovery, signal feedback, and proposed multi-signal competitive validation. Personal history is independent of competitive receipts.
