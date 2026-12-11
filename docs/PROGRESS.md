@@ -1,5 +1,13 @@
 # Progress
 
+## Task 016 GPS and competitive integrity
+
+- Implemented. Stationary time correction, isolated GPS spike rejection, duplicate fix recovery, signal feedback, and proposed multi-signal competitive validation. Personal history is independent of competitive receipts.
+- Tested. 66 mobile tests, six API tests, TypeScript, affected-file lint, API build, Android Hermes export, and PostgreSQL 17.12/PostGIS 3.3.7 forward and rollback tests. Concurrent claims, rankings, covered-edge scoring and a real scheduled Cron transfer passed.
+- In progress. Field calibration of GPS and movement classifications awaits a staging build and paired physical recordings.
+- Blocked. Migration 014 requires separate production approval. The public signing and release gates remain in place.
+- Planned. Stationary, walking, running, screen-off and safe bicycle and passenger vehicle comparisons on disposable accounts.
+
 ## Task 015C integrated secure Android candidate
 
 - Implemented. Private ARM64 `1.0.3-rc.1` build with dedicated signing, embedded runtime `1.0.2-native.2`, and disabled OTA and Activity Backup. Previous APK hashes are preserved.
