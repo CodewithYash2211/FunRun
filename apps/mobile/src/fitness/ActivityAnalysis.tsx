@@ -110,7 +110,7 @@ export function ActivityAnalysis({
             key={s.number}
             title={`${s.complete ? "Split" : "Partial split"} ${s.number}`}
             value={clock(s.movingSeconds)}
-            detail={`${distanceLabel(s.distanceM, units)} · ${paceLabel(s.pace, units)}${s.continuous ? "" : " · Separate measured sections"}`}
+            detail={`${distanceLabel(s.distanceM, units)} · ${paceLabel(s.pace, units)}${!s.coverageComplete ? " · Limited GPS evidence" : s.continuous ? "" : " · Separate measured sections"}`}
           />
         ))}
         {splits.length > splitLimit && (

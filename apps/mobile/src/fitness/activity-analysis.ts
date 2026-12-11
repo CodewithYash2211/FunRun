@@ -19,6 +19,7 @@ export type ActivitySplit = Measurement & {
   number: number;
   complete: boolean;
   continuous: boolean;
+  coverageComplete: boolean;
   pace: number | null;
 };
 export type PacePoint = Measurement & { pace: number };
@@ -133,16 +134,15 @@ function activitySplits(trace: ActivityTrace, units: Units) {
         Math.min(end, part.at(-1)!.distanceM) -
         Math.max(start, part[0].distanceM);
     }
+    const coverageComplete = covered >= distanceM - 1e-6;
     rows.push({
       number: rows.length + 1,
       distanceM,
       movingSeconds,
       complete: distanceM >= step - 1e-6,
       continuous,
-      pace:
-        covered >= distanceM - 1e-6
-          ? stablePace(distanceM, movingSeconds)
-          : null,
+      coverageComplete,
+      pace: coverageComplete ? stablePace(distanceM, movingSeconds) : null,
     });
   }
   return rows;

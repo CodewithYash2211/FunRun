@@ -169,12 +169,17 @@ export function Analytics({
 }) {
   const c = useColors();
   const [period, setPeriod] = useState<Period>("Week");
+  const [comparisonRange, setComparisonRange] = useState<
+    "Full previous" | "Same elapsed time"
+  >("Full previous");
   const view = fitness(facts, period);
   const rec = useMemo(() => personalBests(facts), [facts]);
   const comparison =
     period === "Week" || period === "Month"
       ? periodComparison(facts, period)
       : undefined;
+  const compareSameTime = comparisonRange === "Same elapsed time";
+  const baseline = compareSameTime ? comparison?.elapsed : comparison;
   const run = totals(view.selected.filter((v) => v.a.mode === "Run"));
   const walk = totals(view.selected.filter((v) => v.a.mode === "Walk"));
   const metrics = [
@@ -323,11 +328,23 @@ export function Analytics({
       </View>
       {comparison && (
         <Surface>
+          <Segmented
+            options={["Full previous", "Same elapsed time"]}
+            value={comparisonRange}
+            onChange={setComparisonRange}
+          />
           <Label>
-            This {period.toLowerCase()} to date vs previous full{" "}
-            {period.toLowerCase()}
+            {compareSameTime
+              ? `This ${period.toLowerCase()} to date vs the same elapsed time last ${period.toLowerCase()}`
+              : `This ${period.toLowerCase()} to date vs previous full ${period.toLowerCase()}`}
           </Label>
-          {comparison.changes.map(({ metric, percent }) => {
+          {!baseline && (
+            <Label>
+              The previous period was shorter. A comparison at the same elapsed
+              time is unavailable.
+            </Label>
+          )}
+          {baseline?.changes.map(({ metric, percent }) => {
             const label = {
               distance: "Distance",
               count: "Activities",
@@ -345,22 +362,23 @@ export function Analytics({
                 key={metric}
                 title={label}
                 value={format(comparison.current[metric])}
-                detail={`Previous ${format(comparison.previous[metric])}${percent === null ? "" : ` · ${percent > 0 ? "+" : ""}${Math.round(percent)}%`}`}
+                detail={`Previous ${format(baseline.previous[metric])}${percent === null ? "" : ` · ${Math.round(percent) > 0 ? "+" : ""}${Math.round(percent)}%`}`}
               />
             );
           })}
-          {(["run", "walk"] as const).map((mode) => {
-            const current = comparison.current[mode],
-              previous = comparison.previous[mode];
-            return (
-              <Row
-                key={mode}
-                title={mode === "run" ? "Runs" : "Walks"}
-                value={`${current.count} · ${distanceLabel(current.distance, units)}`}
-                detail={`Previous ${previous.count} · ${distanceLabel(previous.distance, units)} · ${clock(previous.moving)} moving`}
-              />
-            );
-          })}
+          {baseline &&
+            (["run", "walk"] as const).map((mode) => {
+              const current = comparison.current[mode],
+                previous = baseline.previous[mode];
+              return (
+                <Row
+                  key={mode}
+                  title={mode === "run" ? "Runs" : "Walks"}
+                  value={`${current.count} · ${distanceLabel(current.distance, units)}`}
+                  detail={`Previous ${previous.count} · ${distanceLabel(previous.distance, units)} · ${clock(previous.moving)} moving`}
+                />
+              );
+            })}
         </Surface>
       )}
       {!!view.count && (

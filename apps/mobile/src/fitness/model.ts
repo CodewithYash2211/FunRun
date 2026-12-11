@@ -88,9 +88,9 @@ export function periodComparison(
 ) {
   const start = periodStart(period, now);
   const previousStart = periodStart(period, start - 1);
-  const summarize = (first: number, last: number) => {
+  const summarize = (first: number, through: number) => {
     const rows = facts.filter(
-      ({ a }) => a.started >= first && a.started < last && a.started <= now,
+      ({ a }) => a.started >= first && a.started <= through,
     );
     return {
       start: first,
@@ -99,18 +99,36 @@ export function periodComparison(
       walk: periodTotals(rows.filter(({ a }) => a.mode === "Walk")),
     };
   };
-  const current = summarize(start, Infinity),
-    previous = summarize(previousStart, start);
+  const current = summarize(start, now),
+    previous = summarize(previousStart, start - 1);
   const metrics = ["distance", "count", "moving", "activeDays"] as const;
-  const changes = metrics.map((metric) => ({
-    metric,
-    difference: current[metric] - previous[metric],
-    percent:
-      previous[metric] > 0
-        ? (100 * (current[metric] - previous[metric])) / previous[metric]
-        : null,
-  }));
-  return { current, previous, changes };
+  const differences = (baseline: typeof previous, equalElapsed: boolean) =>
+    metrics.map((metric) => {
+      const difference = current[metric] - baseline[metric];
+      return {
+        metric,
+        difference,
+        percent:
+          equalElapsed && baseline[metric] > 0
+            ? (100 * difference) / baseline[metric]
+            : null,
+      };
+    });
+  const matchedThrough = previousStart + (now - start);
+  const matched =
+    matchedThrough <= start
+      ? summarize(previousStart, Math.min(start - 1, matchedThrough))
+      : null;
+  return {
+    current,
+    previous,
+    changes: differences(previous, false),
+    elapsed: matched && {
+      previous: matched,
+      through: matchedThrough,
+      changes: differences(matched, true),
+    },
+  };
 }
 
 export function highestPeriodDistance(facts: Fact[], period: ComparisonPeriod) {

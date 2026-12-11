@@ -143,7 +143,7 @@ test("pace uses measured movement, produces separate chart series across gaps an
   );
   expect(weak.fastestSplit).toBeNull();
   expect(weak.summary.averagePace).toBeNull();
-  expect(weak.splits[0].pace).toBeNull();
+  expect(weak.splits[0]).toMatchObject({ pace: null, coverageComplete: false });
   expect(weak.paceSeries).toEqual([]);
 });
 
@@ -313,8 +313,13 @@ test("local calendar comparisons use a complete previous period, isolate account
   });
   expect(week.current.distance).toBeCloseTo(1500);
   expect(week.previous).toMatchObject({ count: 2, activeDays: 2, moving: 300 });
+  expect(week.changes.every(({ percent }) => percent === null)).toBe(true);
+  expect(week.elapsed).toMatchObject({
+    through: local(12, 2, 12),
+    previous: { count: 2 },
+  });
   expect(
-    week.changes.find(({ metric }) => metric === "distance")?.percent,
+    week.elapsed?.changes.find(({ metric }) => metric === "distance")?.percent,
   ).toBeCloseTo(50);
   const month = periodComparison(facts, "Month", now);
   expect(month.current).toMatchObject({
@@ -329,10 +334,28 @@ test("local calendar comparisons use a complete previous period, isolate account
   });
   const empty = periodComparison([], "Month", now);
   expect(
-    empty.changes.every(
+    empty.elapsed?.changes.every(
       ({ difference, percent }) => difference === 0 && percent === null,
     ),
   ).toBe(true);
+});
+
+test("matched comparisons ignore later previous-period activity and handle a shorter month", () => {
+  const a = (date: number) => recorded([line(500)], { started: date });
+  const facts = activityFacts(
+    [a(local(2, 1)), a(local(2, 6, 12)), a(local(2, 6, 13)), a(local(3, 6))],
+    "a",
+  );
+  const matched = periodComparison(facts, "Month", local(3, 6, 12));
+  expect(matched.previous.count).toBe(3);
+  expect(matched.elapsed?.through).toBe(local(2, 6, 12));
+  expect(matched.elapsed?.previous.count).toBe(2);
+  expect(
+    matched.elapsed?.changes.find(({ metric }) => metric === "count")?.percent,
+  ).toBe(-50);
+  const longer = periodComparison(facts, "Month", local(3, 30, 12));
+  expect(longer.previous.count).toBe(3);
+  expect(longer.elapsed).toBeNull();
 });
 
 test("goal progress has five local targets and only includes measured saved activity", () => {
