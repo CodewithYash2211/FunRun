@@ -16,6 +16,7 @@ export interface Segment {
   points: Sample[];
   rawSamples?: Sample[];
   gaps?: number[];
+  movingFrom?: Record<number, number>;
 }
 export interface Activity {
   id: string;
@@ -131,11 +132,25 @@ export function readyFix(p: Sample | undefined, now = Date.now()): p is Sample {
   );
 }
 
+export function recordingSignal(
+  segment: Segment | undefined,
+  now: number,
+  available = true,
+) {
+  if (!available) return "unavailable";
+  const last = (segment?.rawSamples ?? segment?.points)?.at(-1);
+  if (!last) return "acquiring";
+  if (now - last.timestamp > gapInterval) return "lost";
+  return readyFix(last, now) ? "good" : "weak";
+}
+
 function selectPoints(segment: Segment, rawSamples: Sample[]): Segment {
   const points: Sample[] = [];
   const gaps: number[] = [];
+  const movingFrom: Record<number, number> = {};
   let signal: Sample | undefined;
-  for (const p of rawSamples) {
+  let lastNearAnchor: number | undefined;
+  for (const [i, p] of rawSamples.entries()) {
     if (!usable(p, 30)) continue;
     const previous = points.at(-1);
     if (
@@ -153,14 +168,31 @@ function selectPoints(segment: Segment, rawSamples: Sample[]): Segment {
         2,
         Math.min(5, Math.max(p.accuracy, previous.accuracy ?? 0) / 4),
       );
-      if (d < deadband) continue;
+      const next = rawSamples[i + 1];
+      if (
+        d < deadband ||
+        (d <= Math.min(12, p.accuracy / 2) &&
+          next &&
+          usable(next, 30) &&
+          next.timestamp - p.timestamp <= 4000 &&
+          meters(previous, next) < deadband)
+      ) {
+        if (d < deadband && d <= 1) lastNearAnchor = p.timestamp;
+        continue;
+      }
+      if (
+        lastNearAnchor !== undefined &&
+        lastNearAnchor - previous.timestamp >= gapInterval
+      )
+        movingFrom[p.timestamp] = lastNearAnchor;
     } else if (previous) {
       gaps.push(p.timestamp);
     }
     signal = p;
+    lastNearAnchor = undefined;
     points.push(p);
   }
-  return { ...segment, points, rawSamples, gaps };
+  return { ...segment, points, rawSamples, gaps, movingFrom };
 }
 
 export function addSamples(a: Activity, batch: Sample[]): Activity {
@@ -177,11 +209,18 @@ export function addSamples(a: Activity, batch: Sample[]): Activity {
     const raw = new Map(
       (segment.rawSamples ?? segment.points).map((p) => [p.timestamp, p]),
     );
+    let updated = false;
     for (const p of samples) {
-      if (!raw.has(p.timestamp)) raw.set(p.timestamp, p);
+      const old = raw.get(p.timestamp);
+      if (
+        !old ||
+        (!old.mocked && (p.mocked || (!usable(old, 30) && usable(p, 30))))
+      ) {
+        raw.set(p.timestamp, p);
+        updated = true;
+      }
     }
-    if (raw.size === (segment.rawSamples ?? segment.points).length)
-      return segment;
+    if (!updated) return segment;
     changed = true;
     return selectPoints(
       segment,
@@ -215,16 +254,24 @@ export function statistics(a: Activity, now = Date.now()) {
         paceSeconds = 0;
       } else {
         const d = meters(last, p);
+        const measuredFrom = segment.movingFrom?.[p.timestamp];
+        const movingSeconds =
+          measuredFrom !== undefined &&
+          measuredFrom >= last.timestamp &&
+          measuredFrom <= p.timestamp
+            ? (p.timestamp - measuredFrom) / 1000
+            : seconds;
         while ((splits.length + 1) * 1000 <= distance + d && d > 0) {
           const at =
-            moving + (seconds * ((splits.length + 1) * 1000 - distance)) / d;
+            moving +
+            (movingSeconds * ((splits.length + 1) * 1000 - distance)) / d;
           splits.push(at - splitTime);
           splitTime = at;
         }
         distance += d;
-        moving += seconds;
+        moving += movingSeconds;
         paceDistance += d;
-        paceSeconds += seconds;
+        paceSeconds += movingSeconds;
         if (paceDistance >= 10) {
           currentPace = (paceSeconds * 1000) / paceDistance;
           paceDistance = 0;

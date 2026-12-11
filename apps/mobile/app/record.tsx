@@ -69,6 +69,7 @@ import {
   resume,
   started,
   statistics,
+  recordingSignal,
   type Activity,
   type Mode,
   type Goal,
@@ -497,14 +498,22 @@ export default function RecordActivity() {
   }, [a?.status]);
   const active = a?.status === "recording" || a?.status === "paused";
   const summary = a?.status === "finishing" || a?.status === "saved";
-  const currentFix = a?.segments.at(-1)?.points.at(-1);
-  const quality = !currentFix
-    ? (a?.segments.length ?? 0) > 1
-      ? "Waiting for GPS fix after resume"
-      : "Waiting for first activity sample"
-    : Date.now() - currentFix.timestamp > 15000
-      ? "Last usable fix · check signal"
-      : "GPS fix · " + Math.round(currentFix.accuracy ?? 0) + " m";
+  const currentSegment = a?.segments.at(-1);
+  const currentFix = currentSegment?.points.at(-1);
+  const latestFix = (currentSegment?.rawSamples ?? currentSegment?.points)?.at(
+    -1,
+  );
+  const signal = recordingSignal(currentSegment, Date.now());
+  const quality = {
+    acquiring:
+      (a?.segments.length ?? 0) > 1
+        ? "Waiting for GPS fix after resume"
+        : "Waiting for first activity sample",
+    weak: "GPS signal is weak",
+    lost: "GPS signal interrupted · waiting for a fix",
+    unavailable: "Location unavailable",
+    good: "GPS fix · " + Math.round(latestFix?.accuracy ?? 0) + " m",
+  }[signal];
   const toggle = () =>
     void perform(async () => {
       if (!a) return;

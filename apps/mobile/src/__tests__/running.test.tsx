@@ -5,6 +5,7 @@ import {
   meters,
   pause,
   readyFix,
+  recordingSignal,
   resume,
   started,
   statistics,
@@ -161,6 +162,41 @@ test("steady stationary fixes keep signal continuity without drawing jitter", ()
     addSamples(started("Walk", 1000, false), [initial, ...idle, moved]),
   );
   expect(result.lines).toEqual([[initial, moved]]);
+  expect(result.moving).toBe(3);
+});
+
+test("a low-confidence out-and-back spike adds neither distance nor route points", () => {
+  const fixes = [point(19, 1000), point(19.00005, 2000), point(19, 3000)].map(
+    (fix) => ({ ...fix, accuracy: 14 }),
+  );
+  const a = addSamples(started("Walk", 1000, false), fixes);
+  expect(a.segments[0].rawSamples).toEqual(fixes);
+  expect(statistics(a).distance).toBe(0);
+});
+
+test("a usable duplicate replaces a weak fix at the same measured time", () => {
+  const first = point(19, 1000);
+  const accurate = point(19.0001, 5000);
+  const weak = { ...accurate, accuracy: 90 };
+  const a = addSamples(started("Walk", 1000, true), [first, weak]);
+  const withDuplicate = addSamples(a, [accurate, accurate]);
+  expect(withDuplicate.segments[0].rawSamples).toEqual([first, accurate]);
+  expect(statistics(withDuplicate).distance).toBeCloseTo(
+    meters(first, accurate),
+  );
+});
+
+test("signal quality distinguishes acquisition, weak fixes, loss and recovery", () => {
+  const active = started("Walk", 1000, true);
+  expect(recordingSignal(active.segments[0], 1000)).toBe("acquiring");
+  const weak = addSamples(active, [point(19, 2000, { accuracy: 45 })]);
+  expect(recordingSignal(weak.segments[0], 2001)).toBe("weak");
+  expect(recordingSignal(weak.segments[0], 12_001)).toBe("lost");
+  const resumed = addSamples(weak, [point(19.01, 13_000)]);
+  expect(recordingSignal(resumed.segments[0], 13_001)).toBe("good");
+  expect(recordingSignal(resumed.segments[0], 13_001, false)).toBe(
+    "unavailable",
+  );
 });
 test("long gaps do not create a straight-line bridge or fabricate pace", () => {
   const a = addSamples(started("Run", 1000, false), [
