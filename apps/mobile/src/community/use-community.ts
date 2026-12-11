@@ -6,6 +6,7 @@ import { supabase, useAuth } from "../auth";
 import { useSession } from "../session";
 import { wasDeletedOnDevice } from "../deletion";
 import type { Fact } from "../fitness/model";
+import { useConquest } from "../conquest/context";
 import {
   eligibleActivities,
   isPersonal,
@@ -43,6 +44,7 @@ function commitReceipts(actor: string, change: (prior: Receipts) => Receipts) {
 
 export function useCommunity(facts: Fact[], fitnessReady: boolean) {
   const { session, loading } = useAuth();
+  const { receipt } = useConquest();
   const { demo } = useSession();
   const actor = !demo ? session?.user.id : undefined;
   const token = actor ? session?.access_token : undefined;
@@ -149,8 +151,10 @@ export function useCommunity(facts: Fact[], fitnessReady: boolean) {
   const saved = receipts?.actor === actor && receipts ? receipts.value : empty;
   const activities = useMemo(
     () =>
-      actor && fitnessReady ? eligibleActivities(facts, actor, Date.now()) : [],
-    [facts, actor, fitnessReady],
+      actor && fitnessReady
+        ? eligibleActivities(facts, actor, Date.now(), receipt)
+        : [],
+    [facts, actor, fitnessReady, receipt],
   );
   const records = useMemo(
     () =>

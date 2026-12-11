@@ -1,0 +1,103 @@
+[
+  {
+    "name": "Stationary",
+    "legs": [[40, 0]],
+    "accuracy": 4,
+    "expected": "insufficient"
+  },
+  {
+    "name": "Slow walk",
+    "legs": [[40, 0.8]],
+    "accuracy": 5,
+    "expected": "valid"
+  },
+  {
+    "name": "Brisk walk",
+    "legs": [[40, 2]],
+    "accuracy": 4,
+    "expected": "valid"
+  },
+  { "name": "Jog", "legs": [[40, 3]], "accuracy": 4, "expected": "valid" },
+  { "name": "Run", "legs": [[40, 4.5]], "accuracy": 4, "expected": "valid" },
+  {
+    "name": "Short sprint",
+    "legs": [
+      [5, 3],
+      [8, 10.5],
+      [20, 4]
+    ],
+    "accuracy": 3,
+    "expected": "valid"
+  },
+  {
+    "name": "Fast runner",
+    "legs": [[45, 7.5]],
+    "accuracy": 3,
+    "expected": "valid"
+  },
+  {
+    "name": "Slow bicycle overlaps running",
+    "legs": [[40, 5.5]],
+    "accuracy": 4,
+    "expected": "valid"
+  },
+  {
+    "name": "Sustained fast cycling",
+    "legs": [[42, 10.2]],
+    "accuracy": 4,
+    "expected": "suspicious"
+  },
+  {
+    "name": "Motorcycle",
+    "legs": [
+      [4, 3],
+      [26, 16]
+    ],
+    "accuracy": 4,
+    "expected": "suspicious"
+  },
+  {
+    "name": "Car",
+    "legs": [
+      [6, 3],
+      [24, 23],
+      [5, 1]
+    ],
+    "accuracy": 4,
+    "expected": "suspicious"
+  },
+  {
+    "name": "Single GPS jump and return",
+    "legs": [
+      [10, 2],
+      [1, 150],
+      [1, -146],
+      [22, 2]
+    ],
+    "accuracy": 4,
+    "expected": "valid"
+  },
+  {
+    "name": "Mixed run and vehicle",
+    "legs": [
+      [10, 3],
+      [24, 17],
+      [12, 3]
+    ],
+    "accuracy": 4,
+    "expected": "suspicious"
+  },
+  {
+    "name": "Sparse weak location",
+    "legs": [[41, 3]],
+    "accuracy": 60,
+    "expected": "insufficient"
+  },
+  {
+    "name": "Mixed genuine and mocked fixes",
+    "legs": [[40, 3]],
+    "accuracy": 4,
+    "mockedAt": 16,
+    "expected": "invalid"
+  }
+]

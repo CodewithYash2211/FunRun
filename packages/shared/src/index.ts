@@ -37,6 +37,7 @@ export type {
   CaptureKind,
   ChallengeKind,
   ChallengeTicket,
+  EvidenceStatus,
   GameHome,
   GameplayReceipt,
   GameTerritory,

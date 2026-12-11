@@ -1,5 +1,7 @@
 import { activityOwner, type Fact } from "../fitness/model";
 import { statistics } from "../running/model";
+import { competitiveMotion } from "../running/competitive-evidence";
+import type { GameplayReceipt } from "@funrun/shared";
 
 export type Metric = "distance" | "days" | "claimed" | "defended";
 export type Definition = {
@@ -40,7 +42,13 @@ export const recordKey = (code: string, startsAt: string) =>
 export const isPersonal = (metric: Metric) =>
   metric === "distance" || metric === "days";
 
-export function eligibleActivities(facts: Fact[], owner: string, now: number) {
+export function eligibleActivities(
+  facts: Fact[],
+  owner: string,
+  now: number,
+  receipt: (activity: Fact["a"]) => GameplayReceipt | undefined = () =>
+    undefined,
+) {
   const eligible = new Map<string, { end: number; measured: number }>();
   for (const { a } of facts) {
     if (
@@ -53,11 +61,15 @@ export function eligibleActivities(facts: Fact[], owner: string, now: number) {
       a.ended > now ||
       a.ended <= a.started ||
       !Number.isFinite(a.ended) ||
-      a.segments.some((s) =>
-        (s.rawSamples ?? s.points).some((sample) => sample.mocked),
-      )
+      competitiveMotion(a.segments) !== "valid"
     )
       continue;
+    // An opted-in activity can count locally once the server decides it.
+    // Short or already-owned results may still contain verified fitness.
+    if (a.gameplay) {
+      const decision = receipt(a);
+      if (!decision || decision.status === "rejected") continue;
+    }
     const { distance } = statistics(a);
     if (Number.isFinite(distance) && distance > 0)
       eligible.set(a.id, { end: a.ended, measured: distance });

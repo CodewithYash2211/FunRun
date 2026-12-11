@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$CompetitiveEvidence)
 
 $ErrorActionPreference = 'Stop'
 $image = 'public.ecr.aws/supabase/postgres:17.12.0.006@sha256:1fe65f6411963e7aee04b9bbf4dbec784879cf179e447ca54b040454bb01e6a7'
@@ -8,6 +8,8 @@ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).ProviderPa
 $forward = 'database/migrations/202612060013_gameplay_integrity.sql'
 $rollback = 'database/rollback/202612060013_gameplay_integrity.sql'
 $contract = 'database/test/gameplay-v102-contract.sql'
+$evidenceMigration = 'database/migrations/202612110014_competitive_gps_evidence.sql'
+$evidenceRollback = 'database/rollback/202612110014_competitive_gps_evidence.sql'
 
 function Read-Sql([string]$Sql) {
     $output = & docker exec -u postgres $container psql -XAt -v ON_ERROR_STOP=1 -c $Sql
@@ -26,6 +28,15 @@ function Test-Claims([switch]$Baseline) {
     if ($Baseline) { $arguments += '--baseline' }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Isolated concurrency test failed.' }
+}
+
+function Test-Evidence {
+    $fixtures = Get-Content -Raw -LiteralPath 'database/test/gps-motion-fixtures.json'
+    $test = Get-Content -Raw -LiteralPath 'database/test/gps-evidence.sql'
+    ('do $setup$ begin perform set_config(''funrun.test.motion'',$fixture$' + $fixtures + '$fixture$,false); end $setup$;' + "`n" + $test) |
+        docker exec -i -u postgres $container psql -Xq -v ON_ERROR_STOP=1 -f -
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated competitive evidence test failed.' }
+    Write-Output 'PASS synthetic movement, competitive receipt and fairness fixtures'
 }
 
 Push-Location $root
@@ -63,6 +74,16 @@ try {
     Test-Claims -Baseline
     Invoke-SqlFile $forward
     if ((Read-Sql $cron) -cne $initialCron -or (Read-Sql $profileGrant) -ne 't') { throw 'Forward changed Cron or the profile grant.' }
+    if ($CompetitiveEvidence) {
+        Test-Evidence
+        $measured = "select md5(replace(pg_get_functiondef('funrun_game.measured(jsonb,timestamp with time zone)'::regprocedure),chr(13),''))"
+        $priorMeasured = Read-Sql $measured
+        $priorGameplay = Read-Sql $objects
+        Invoke-SqlFile $evidenceMigration
+        if ((Read-Sql $cron) -cne $initialCron -or (Read-Sql $profileGrant) -ne 't') { throw 'Evidence migration changed Cron or the profile grant.' }
+        Test-Evidence
+        Invoke-SqlFile 'database/test/community-challenges.sql'
+    }
     Invoke-SqlFile $contract
     Invoke-SqlFile 'database/test/territory.sql'
     Test-Claims
@@ -79,6 +100,14 @@ try {
     if (!$reconciled) { throw 'The Cron worker did not transfer the expired fixture exactly once.' }
     Write-Output 'PASS minute Cron worker committed exactly one expired defense transfer'
 
+    if ($CompetitiveEvidence) {
+        Invoke-SqlFile $evidenceRollback
+        if ((Read-Sql $measured) -cne $priorMeasured -or (Read-Sql $objects) -cne $priorGameplay -or (Read-Sql $transfer) -ne '1') {
+            throw 'Evidence rollback did not restore 013 definitions or preserve committed ownership.'
+        }
+        Write-Output 'PASS evidence rollback restored 013 definitions and retained ownership'
+        Invoke-SqlFile $contract
+    }
     Invoke-SqlFile $rollback
     if ((Read-Sql $objects) -cne $initialObjects) { throw 'Rollback changed a baseline function definition.' }
     if ((Read-Sql $cron) -cne $initialCron) { throw 'Rollback changed the Cron job.' }

@@ -208,6 +208,13 @@ function useConquestState(actor?: string, token?: string) {
     };
   }, [actor, token, submit, refresh]);
 
+  const receipt = useCallback(
+    (activity: Activity) =>
+      actor && activity.gameplay?.actor === actor
+        ? cached[receiptKey(actor, activity.id)]
+        : undefined,
+    [actor, cached],
+  );
   return {
     actor,
     token,
@@ -220,10 +227,7 @@ function useConquestState(actor?: string, token?: string) {
     error: snapshot?.actor === actor ? snapshot?.error : undefined,
     enabled: setting?.actor === actor && setting?.enabled === true,
     selected: selection?.actor === actor ? selection?.value : undefined,
-    receipt: (activity: Activity) =>
-      actor && activity.gameplay?.actor === actor
-        ? cached[receiptKey(actor, activity.id)]
-        : undefined,
+    receipt,
     setEnabled: async (enabled: boolean) => {
       if (!actor) return;
       await Storage.setItem(preference(actor), enabled ? "yes" : "no");

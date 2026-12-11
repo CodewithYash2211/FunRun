@@ -367,7 +367,9 @@ export function CaptureSummary({
   }
   return (
     <Label>
-      {receipt.status === "rejected" ? "Territory claim rejected. " : ""}
+      {receipt.status === "rejected" && !receipt.evidenceStatus
+        ? "Territory claim rejected. "
+        : ""}
       {receipt.reason}
       {receipt.status === "short"
         ? " · " + formatDistance(receipt.eligibleM) + " eligible"

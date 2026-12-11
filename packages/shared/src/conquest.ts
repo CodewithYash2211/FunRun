@@ -10,6 +10,8 @@ export type TerritoryBounds = [
 ];
 export type CaptureKind = "trail" | "area" | "mixed";
 export type ChallengeKind = "attack" | "defense";
+export type EvidenceStatus =
+  "valid" | "insufficient" | "suspicious" | "invalid";
 export interface GameTerritory {
   id: string;
   name: string;
@@ -48,7 +50,11 @@ export type GameplayReceipt =
       reason: string;
       claimOutcome?: "no_area" | "revisited" | "rival";
     }
-  | { status: "rejected"; reason: string }
+  | {
+      status: "rejected";
+      reason: string;
+      evidenceStatus?: Exclude<EvidenceStatus, "valid">;
+    }
   | { status: "short"; eligibleM: number; reason: string }
   | { status: "contested"; eligibleM: number; deadline: string }
   | { status: "defended"; eligibleM: number };
