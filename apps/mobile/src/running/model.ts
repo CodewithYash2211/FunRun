@@ -1,3 +1,6 @@
+import { elevationTracker } from "./elevation";
+import type { Participation } from "../conquest/submission";
+
 export type Mode = "Run" | "Walk";
 export type Goal = { unit: "km" | "min"; value: number };
 export interface Sample {
@@ -27,6 +30,7 @@ export interface Activity {
   status: "recording" | "paused" | "finishing" | "saved";
   segments: Segment[];
   name?: string;
+  notes?: string;
   background: boolean;
   sync: "local";
   owner?: string | null;
@@ -229,80 +233,102 @@ export function addSamples(a: Activity, batch: Sample[]): Activity {
   });
   return changed ? { ...a, segments } : a;
 }
-export function statistics(a: Activity, now = Date.now()) {
-  let distance = 0,
-    moving = 0,
-    gain = 0,
-    hasAltitude = false,
-    splitTime = 0,
-    currentPace: number | null = null;
-  const splits: number[] = [],
-    lines: Sample[][] = [];
+export type RouteStep = {
+  sample: Sample;
+  previous?: Sample;
+  reliable: boolean;
+  movingFrom: number;
+  movingSeconds: number;
+  distanceM: number;
+};
+
+// The saved route and every analytics consumer use these same measured edges.
+export function* measuredRoute(a: Activity): IterableIterator<RouteStep> {
   for (const segment of a.segments) {
     const gaps = segment.gaps && new Set(segment.gaps);
-    let last: Sample | undefined,
-      line: Sample[] = [],
-      paceDistance = 0,
-      paceSeconds = 0;
+    let last: Sample | undefined;
     for (const p of segment.points) {
       const seconds = last ? (p.timestamp - last.timestamp) / 1000 : 0;
-      if (!last || (gaps ? gaps.has(p.timestamp) : seconds > 30)) {
-        line = [];
-        lines.push(line);
-        currentPace = null;
-        paceDistance = 0;
-        paceSeconds = 0;
+      if (
+        !last ||
+        seconds <= 0 ||
+        Math.abs(p.longitude - last.longitude) > 180 ||
+        (gaps ? gaps.has(p.timestamp) : seconds > 30)
+      ) {
+        yield {
+          sample: p,
+          reliable: false,
+          distanceM: 0,
+          movingSeconds: 0,
+          movingFrom: p.timestamp,
+        };
       } else {
-        const d = meters(last, p);
+        const distanceM = meters(last, p);
         const measuredFrom = segment.movingFrom?.[p.timestamp];
-        const movingSeconds =
+        const movingFrom =
           measuredFrom !== undefined &&
           measuredFrom >= last.timestamp &&
           measuredFrom <= p.timestamp
-            ? (p.timestamp - measuredFrom) / 1000
-            : seconds;
-        while ((splits.length + 1) * 1000 <= distance + d && d > 0) {
-          const at =
-            moving +
-            (movingSeconds * ((splits.length + 1) * 1000 - distance)) / d;
-          splits.push(at - splitTime);
-          splitTime = at;
-        }
-        distance += d;
-        moving += movingSeconds;
-        paceDistance += d;
-        paceSeconds += movingSeconds;
-        if (paceDistance >= 10) {
-          currentPace = (paceSeconds * 1000) / paceDistance;
-          paceDistance = 0;
-          paceSeconds = 0;
-        }
-        if (
-          last.altitude !== null &&
-          p.altitude !== null &&
-          last.altitudeAccuracy !== null &&
-          p.altitudeAccuracy !== null &&
-          last.altitudeAccuracy <= 10 &&
-          p.altitudeAccuracy <= 10
-        ) {
-          hasAltitude = true;
-          const rise = p.altitude - last.altitude;
-          if (rise >= 3) gain += rise;
-        }
+            ? measuredFrom
+            : last.timestamp;
+        yield {
+          sample: p,
+          previous: last,
+          reliable: usable(last, 30) && usable(p, 30),
+          distanceM,
+          movingFrom,
+          movingSeconds: distanceM > 0 ? (p.timestamp - movingFrom) / 1000 : 0,
+        };
       }
-      line.push(p);
       last = p;
     }
+  }
+}
+
+export function statistics(a: Activity, now = Date.now()) {
+  let distance = 0,
+    moving = 0,
+    splitTime = 0,
+    paceDistance = 0,
+    paceSeconds = 0;
+  let currentPace: number | null = null;
+  const splits: number[] = [],
+    lines: Sample[][] = [];
+  const elevation = elevationTracker();
+  for (const step of measuredRoute(a)) {
+    const { sample, previous, distanceM: d, movingSeconds } = step;
+    if (!previous) {
+      lines.push([]);
+      currentPace = null;
+      paceDistance = paceSeconds = 0;
+    }
+    while (d > 0 && (splits.length + 1) * 1000 <= distance + d) {
+      const at =
+        moving + (movingSeconds * ((splits.length + 1) * 1000 - distance)) / d;
+      splits.push(at - splitTime);
+      splitTime = at;
+    }
+    distance += d;
+    moving += movingSeconds;
+    paceDistance += d;
+    paceSeconds += movingSeconds;
+    if (paceDistance >= 10) {
+      currentPace =
+        paceSeconds > 0 ? (paceSeconds * 1000) / paceDistance : null;
+      paceDistance = paceSeconds = 0;
+    }
+    elevation.add(step, distance);
+    lines.at(-1)!.push(sample);
   }
   return {
     distance,
     moving,
     elapsed: Math.max(0, ((a.ended ?? now) - a.started) / 1000),
-    pace: distance > 0 ? (moving * 1000) / distance : null,
+    pace: distance > 0 && moving > 0 ? (moving * 1000) / distance : null,
     currentPace,
     splits,
     lines,
-    gain: hasAltitude ? gain : null,
+    gain: elevation.result()?.gainM ?? null,
   };
 }
 export function drawableRouteLines(lines: Sample[][]) {
@@ -324,4 +350,3 @@ export function save(activity: Activity, name: string): Activity {
     metrics,
   };
 }
-import type { Participation } from "../conquest/submission";

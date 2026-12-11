@@ -4,6 +4,13 @@ export type Period = "Week" | "Month" | "Year" | "All time";
 export const periods: Period[] = ["Week", "Month", "Year", "All time"];
 export type Units = "km" | "mi";
 
+export function stablePace(distanceM: number, seconds: number) {
+  const pace = (seconds * 1000) / distanceM;
+  return distanceM >= 25 && seconds >= 5 && Number.isFinite(pace) && pace >= 120
+    ? pace
+    : null;
+}
+
 export function activityOwner(a: Activity) {
   return a.owner !== undefined ? a.owner : a.gameplay?.actor;
 }
@@ -42,6 +49,82 @@ const localDate = (day: number) => {
 const weekStart = (day: number) =>
   day - ((new Date(day * dayMs).getUTCDay() + 6) % 7);
 
+export function calendarKey(time: number) {
+  const d = new Date(time);
+  return [
+    String(d.getFullYear()).padStart(4, "0"),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+export function calendarDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const d = new Date(value + "T00:00:00");
+  return Number.isFinite(d.getTime()) && calendarKey(d.getTime()) === value
+    ? d.getTime()
+    : undefined;
+}
+
+export type ComparisonPeriod = "Week" | "Month";
+export function periodStart(period: ComparisonPeriod, time: number) {
+  const d = new Date(time);
+  return period === "Week"
+    ? localDate(weekStart(localDay(time))).getTime()
+    : new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
+function periodTotals(facts: Fact[]) {
+  return {
+    ...totals(facts),
+    activeDays: new Set(facts.map(({ a }) => localDay(a.started))).size,
+  };
+}
+
+export function periodComparison(
+  facts: Fact[],
+  period: ComparisonPeriod,
+  now = Date.now(),
+) {
+  const start = periodStart(period, now);
+  const previousStart = periodStart(period, start - 1);
+  const summarize = (first: number, last: number) => {
+    const rows = facts.filter(
+      ({ a }) => a.started >= first && a.started < last && a.started <= now,
+    );
+    return {
+      start: first,
+      ...periodTotals(rows),
+      run: periodTotals(rows.filter(({ a }) => a.mode === "Run")),
+      walk: periodTotals(rows.filter(({ a }) => a.mode === "Walk")),
+    };
+  };
+  const current = summarize(start, Infinity),
+    previous = summarize(previousStart, start);
+  const metrics = ["distance", "count", "moving", "activeDays"] as const;
+  const changes = metrics.map((metric) => ({
+    metric,
+    difference: current[metric] - previous[metric],
+    percent:
+      previous[metric] > 0
+        ? (100 * (current[metric] - previous[metric])) / previous[metric]
+        : null,
+  }));
+  return { current, previous, changes };
+}
+
+export function highestPeriodDistance(facts: Fact[], period: ComparisonPeriod) {
+  const sums = new Map<number, number>();
+  let highest = 0;
+  for (const { a, m } of facts) {
+    const start = periodStart(period, a.started);
+    const distance = (sums.get(start) ?? 0) + m.distance;
+    sums.set(start, distance);
+    highest = Math.max(highest, distance);
+  }
+  return highest;
+}
+
 export function totals(facts: Fact[]) {
   const out = {
     count: facts.length,
@@ -68,7 +151,7 @@ export function totals(facts: Fact[]) {
   }
   return {
     ...out,
-    pace: paceMeters ? (1000 * paceSeconds) / paceMeters : null,
+    pace: stablePace(paceMeters, paceSeconds),
   };
 }
 
@@ -177,6 +260,7 @@ export function fitness(facts: Fact[], period: Period, now = Date.now()) {
     calendar: Array.from({ length: 35 }, (_, i) => {
       const day = today - 34 + i;
       return {
+        key: calendarKey(localDate(day).getTime()),
         date: localDate(day).toLocaleDateString(),
         active: days.has(day),
       };
@@ -295,6 +379,10 @@ export const metersPerUnit = (units: Units) =>
   units === "mi" ? 1609.344 : 1000;
 export const distanceLabel = (meters: number, units: Units) =>
   (meters / metersPerUnit(units)).toFixed(2) + " " + units;
+export const elevationLabel = (meters: number, units: Units) =>
+  units === "mi"
+    ? Math.round(meters / 0.3048) + " ft"
+    : Math.round(meters) + " m";
 export const paceLabel = (seconds: number | null, units: Units) =>
   seconds === null
     ? "—"

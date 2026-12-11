@@ -82,7 +82,10 @@ export async function removeAccountCaches(actor: string) {
   );
   await Storage.multiRemove(
     keys.filter(
-      (key) => scoped.has(key) || key.startsWith(`funrun.claim.v1.${actor}.`),
+      (key) =>
+        scoped.has(key) ||
+        key.startsWith(`funrun.claim.v1.${actor}.`) ||
+        key.startsWith(`funrun.fitness-goals.v1.user.${actor}.`),
     ),
   );
 }
