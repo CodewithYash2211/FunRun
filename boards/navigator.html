@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>FunRun UI Concept</title><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Manrope','Space Grotesk',sans-serif;background:#0f0f1a;color:#ccc;padding:20px;min-height:100vh;}
+h1{font-family:'Space Grotesk',sans-serif;text-align:center;color:#fff;margin-bottom:6px;font-size:24px;}
+.sub{text-align:center;color:#666;font-size:13px;margin-bottom:24px;}
+.tabs{display:flex;gap:6px;margin-bottom:16px;justify-content:center;}
+.tab{padding:8px 18px;border-radius:10px;border:1px solid #333;background:#1a1a2e;color:#888;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600;transition:all 0.2s;}
+.tab.active{background:#5B9FD6;color:#fff;border-color:#5B9FD6;}
+.tab.dark-active{background:#C8D0DC;color:#1A1E2C;border-color:#C8D0DC;}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;justify-content:center;}
+.sbtn{padding:6px 14px;border-radius:8px;border:1px solid #2a2a3e;background:#161625;color:#888;font-size:11px;cursor:pointer;font-family:inherit;transition:all 0.15s;font-weight:500;}
+.sbtn:hover{border-color:#444;color:#bbb;}
+.sbtn.active{background:#5B9FD6;color:#fff;border-color:#5B9FD6;font-weight:700;}
+.sbtn.dark-active{background:#C8D0DC;color:#1A1E2C;border-color:#C8D0DC;font-weight:700;}
+.phone-wrap{display:flex;justify-content:center;}
+iframe{border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,0.5);width:390px;height:844px;border:none;background:#1a1a2e;}
+.note{text-align:center;font-size:11px;color:#555;margin-top:12px;}
+</style></head><body>
+<h1>FunRun UI Concept</h1>
+<p class="sub">24 screens · Light & Dark mode · Click any screen to view</p>
+<div class="tabs">
+  <button class="tab active" onclick="setTheme('light')">☀ Light Mode</button>
+  <button class="tab" onclick="setTheme('dark')">🌙 Dark Mode</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="phone-wrap"><iframe id="frame" src="screens/01-welcome.html"></iframe></div>
+<p class="note">Smoky grey glass dark mode · Icy white-blue light mode · SVG outline icons · Genuine glassmorphism</p>
+<script>
+const screens = [
+  ['01','Welcome','01-welcome'],['02','Home','02-home'],['03','Explore','03-explore'],
+  ['04','Arena','04-arena'],['05','GO','05-go'],['06','Live Recording','06-live'],
+  ['07','Completion','07-completion'],['08','Activity Detail','08-detail'],
+  ['09','Crew','09-crew'],['10','You','10-you'],['11','Settings','11-settings'],['12','Story Studio','12-studio']
+];
+let currentTheme = 'light';
+function buildGrid(){
+  const g=document.getElementById('grid');
+  g.innerHTML=screens.map(s=>`<button class="sbtn ${currentTheme==='light'?'active':'dark-active'}" data-s="${s[2]}" onclick="showScreen('${s[2]}')">${s[0]} · ${s[1]}</button>`).join('');
+}
+function showScreen(id){
+  const suf=currentTheme==='dark'?'-d':'';
+  document.getElementById('frame').src=`screens/${id}${suf}.html`;
+  document.querySelectorAll('.sbtn').forEach(b=>{b.classList.remove('active','dark-active');if(b.dataset.s===id)b.classList.add(currentTheme==='light'?'active':'dark-active');});
+}
+function setTheme(t){
+  currentTheme=t;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active','dark-active'));
+  event.target.classList.add(t==='dark'?'dark-active':'active');
+  buildGrid();
+  const first=screens[0][2];
+  showScreen(first);
+}
+buildGrid();
+</script></body></html>
