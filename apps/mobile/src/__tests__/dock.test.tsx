@@ -9,28 +9,25 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("expo-haptics", () => ({ selectionAsync: () => Promise.resolve() }));
 
-function makeProps(overrides?: Partial<BottomTabBarProps>): BottomTabBarProps {
+function renderDock(defaultPrevented = false, index = 0) {
   const navigate = jest.fn();
-  const emit = jest.fn(() => ({ type: "tabPress", defaultPrevented: false } as any));
-  return {
+  const emit = jest.fn(() => ({ type: "tabPress", defaultPrevented }));
+  const props = {
     state: {
-      index: 0,
+      index,
       routes: ["index", "explore", "arena", "go", "crew", "you"].map(
         (name) => ({ name, key: name }),
       ),
     },
-    navigation: { navigate, emit, ...overrides?.navigation },
+    navigation: { navigate, emit },
     descriptors: {},
-    ...overrides,
   } as unknown as BottomTabBarProps;
-}
-
-function renderDock(props?: Partial<BottomTabBarProps>) {
-  return render(
+  const view = render(
     <SessionProvider>
-      <Dock {...makeProps(props)} />
+      <Dock {...props} />
     </SessionProvider>,
   );
+  return { ...view, navigate };
 }
 
 describe("Dock", () => {
@@ -41,51 +38,34 @@ describe("Dock", () => {
     expect(view.getByRole("tab", { name: "Arena" })).toBeTruthy();
     expect(view.getByRole("tab", { name: "Crew" })).toBeTruthy();
     expect(view.getByRole("tab", { name: "You" })).toBeTruthy();
-    expect(view.getByRole("button", { name: "GO" })).toBeTruthy();
+    expect(view.getByRole("tab", { name: "GO" })).toBeTruthy();
   });
 
   test("navigates on tab press", () => {
-    const navigate = jest.fn();
-    const view = renderDock({
-      navigation: { navigate, emit: () => ({ type: "tabPress", defaultPrevented: false } as any) } as any,
-    });
+    const view = renderDock();
     fireEvent.press(view.getByRole("tab", { name: "Explore" }));
-    expect(navigate).toHaveBeenCalledWith("explore");
+    expect(view.navigate).toHaveBeenCalledWith("explore");
   });
 
   test("does not navigate when already active", () => {
-    const navigate = jest.fn();
-    const view = renderDock({
-      navigation: { navigate, emit: () => ({ type: "tabPress", defaultPrevented: false } as any) } as any,
-    });
+    const view = renderDock();
     fireEvent.press(view.getByRole("tab", { name: "Home" }));
-    expect(navigate).not.toHaveBeenCalled();
+    expect(view.navigate).not.toHaveBeenCalled();
   });
 
   test("does not navigate when event is prevented", () => {
-    const navigate = jest.fn();
-    const view = renderDock({
-      navigation: { navigate, emit: () => ({ type: "tabPress", defaultPrevented: true } as any) } as any,
-    });
+    const view = renderDock(true);
     fireEvent.press(view.getByRole("tab", { name: "Arena" }));
-    expect(navigate).not.toHaveBeenCalled();
+    expect(view.navigate).not.toHaveBeenCalled();
   });
 
-  test("renders a circular GO button", () => {
-    const navigate = jest.fn();
-    const view = renderDock({
-      navigation: { navigate, emit: () => ({ type: "tabPress", defaultPrevented: false } as any) } as any,
-    });
-    const goButton = view.getByRole("button", { name: "GO" });
-    expect(goButton).toBeTruthy();
-    expect(goButton.props.accessibilityRole).toBe("button");
+  test("announces GO as selected when active", () => {
+    const view = renderDock(false, 3);
+    expect(view.getByRole("tab", { name: "GO", selected: true })).toBeTruthy();
   });
 
   test("marks the active tab as selected", () => {
-    const navigate = jest.fn();
-    const view = renderDock({
-      navigation: { navigate, emit: () => ({ type: "tabPress", defaultPrevented: false } as any) } as any,
-    });
+    const view = renderDock();
     const homeTab = view.getByRole("tab", { name: "Home" });
     expect(homeTab.props.accessibilityState.selected).toBe(true);
   });

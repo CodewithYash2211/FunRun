@@ -12,7 +12,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { Button, Label } from "../../src/ui";
 
 import { useColors, useGlassColors } from "../../src/appearance";
-import { colors, tokens } from "../../src/theme";
+import { territoryPalette, tokens } from "../../src/theme";
 import { demoAllowed, useSession } from "../../src/session";
 import { DemoMap } from "../../src/maps/DemoMap";
 import { demoTerritories, closedTerritory } from "../../src/demo/fixtures";
@@ -193,10 +193,10 @@ export default function Explore() {
             }}
           >
             {[
-              ["Yours", colors.lime],
-              ["Rival", colors.coral],
-              ["Attack", colors.aqua],
-              ["Defense", colors.violet],
+              ["Yours", territoryPalette.owned],
+              ["Rival", territoryPalette.rival],
+              ["Attack", territoryPalette.attack],
+              ["Defense", territoryPalette.defense],
             ].map(([label, color]) => (
               <View
                 key={label}

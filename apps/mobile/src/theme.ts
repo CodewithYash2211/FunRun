@@ -1,18 +1,25 @@
 export const colors = {
-  ink: "#07111F",
-  navy: "#0D1B2A",
-  ice: "#DCE7F3",
-  lime: "#C7FF4A",
-  coral: "#FF6B57",
-  aqua: "#35E0C8",
-  violet: "#7A5CFF",
-  slate: "#7E8CA0",
-  secondary: "#AABBD0",
-  line: "#253548",
-  elevated: "#142536",
-  muted: "#90A3BA",
+  ink: "#1A1C1F",
+  navy: "#25282C",
+  ice: "#F5F7F9",
+  lime: "#CBD8E2",
+  onAccent: "#17222B",
+  coral: "#FF9A8B",
+  aqua: "#82CBC7",
+  violet: "#EBC68D",
+  slate: "#A6AEB5",
+  secondary: "#BCC2C8",
+  line: "#535B64",
+  elevated: "#30353B",
+  muted: "#A4ADB6",
 };
 export const brandLime = "#C7FF4A";
+export const territoryPalette = {
+  owned: brandLime,
+  rival: "#FF6B57",
+  attack: "#35E0C8",
+  defense: "#7A5CFF",
+};
 export const cartography = {
   canvas: "#EAEDE5",
   roads: "#FFFFFF",

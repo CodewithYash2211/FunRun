@@ -210,7 +210,6 @@ export function Section({
   title: string;
   children: React.ReactNode;
 }) {
-  const c = useColors();
   const gc = useGlassColors();
   const styles = useUiStyles();
   return (

@@ -770,7 +770,7 @@ export default function RecordActivity() {
                 opacity: pressed || busy ? 0.7 : 1,
               })}
             >
-              <Label style={{ color: c.ink, fontWeight: "700" }}>
+              <Label style={{ color: c.onAccent, fontWeight: "700" }}>
                 {a.status === "paused" ? "Resume" : "Pause"}
               </Label>
             </Pressable>

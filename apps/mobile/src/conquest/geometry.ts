@@ -1,6 +1,6 @@
 import type { GameTerritory, TerritoryGeometry } from "@funrun/shared";
 import { meters, type Sample } from "../running/model";
-import { colors } from "../theme";
+import { territoryPalette } from "../theme";
 
 export type TerritoryOverlay = Pick<
   GameTerritory,
@@ -10,12 +10,12 @@ export type TerritoryOverlay = Pick<
 export function territoryColors(
   territory: Pick<GameTerritory, "mine" | "state">,
 ) {
-  const color = territory.mine ? colors.lime : colors.coral;
+  const color = territory.mine ? territoryPalette.owned : territoryPalette.rival;
   const outline =
     territory.state === "contested"
-      ? colors.violet
+      ? territoryPalette.defense
       : territory.state === "attempt"
-        ? colors.aqua
+        ? territoryPalette.attack
         : color;
   return { color, outline };
 }

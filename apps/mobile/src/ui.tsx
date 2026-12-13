@@ -142,11 +142,11 @@ export function Button({
         ]}
       >
         {loading ? (
-          <ActivityIndicator color={destructive ? c.coral : c.ink} />
+          <ActivityIndicator color={destructive ? c.coral : secondary ? c.ice : c.onAccent} />
         ) : (
           <Label
             style={{
-              color: destructive ? c.coral : secondary ? c.ice : c.ink,
+              color: destructive ? c.coral : secondary ? c.ice : c.onAccent,
               fontFamily: tokens.font.strong,
               textAlign: "center",
             }}

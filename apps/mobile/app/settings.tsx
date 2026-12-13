@@ -41,7 +41,6 @@ const categories: { key: string; title: string; icon: IconName }[] = [
 
 export default function Settings() {
   const c = useColors();
-  const gc = useGlassColors();
   const { category: parameter } = useLocalSearchParams<{ category?: string }>();
   const { prefs } = usePreferences();
   const { reduced } = useSession();

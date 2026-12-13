@@ -191,6 +191,7 @@ function Segment({
   selected: boolean;
   onPress: () => void;
 }) {
+  const c = useColors();
   const gc = useGlassColors();
   const reduceMotion = useReduceMotion()
     ? ReduceMotion.Always
@@ -221,7 +222,7 @@ function Segment({
       />
       <Label
         style={{
-          color: selected ? gc.glassAccent : "#8A9196",
+          color: selected ? c.ice : c.secondary,
           fontSize: 12,
           lineHeight: 16,
           textAlign: "center",

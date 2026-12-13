@@ -1,10 +1,11 @@
-import React from "react";
-import { Pressable, ScrollView, View, StyleSheet } from "react-native";
-import { router } from "expo-router";
+import React, { useRef } from "react";
+import { Platform, Pressable, ScrollView, View, StyleSheet } from "react-native";
+import { router, usePathname } from "expo-router";
+import { BlurTargetView, BlurView } from "expo-blur";
 import { BrandLogo } from "../../src/BrandLogo";
 import { Icon, Label } from "../../src/ui";
 import { tokens, glass } from "../../src/theme";
-import { useColors, useGlassColors } from "../../src/appearance";
+import { useColors, useGlassColors, useLightAppearance } from "../../src/appearance";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
 import { useProfile } from "../../src/fitness/use-profile";
@@ -23,6 +24,11 @@ import { clock } from "../../src/running/model";
 
 export default function Home() {
   const c = useColors();
+  const light = useLightAppearance();
+  const backdrop = useRef<View>(null);
+  const blur = usePathname() === "/" &&
+    (Platform.OS !== "android" || Number(Platform.Version) >= 31);
+  const Backdrop = blur ? BlurTargetView : View;
   const { facts, loaded, error, owner } = useFitness();
   const {
     prefs: { units },
@@ -92,10 +98,11 @@ export default function Home() {
         gap: 14,
       }}
     >
-      <View style={{ position: "relative", minHeight: 100 }}>
-        <View style={[styles.ambientBlob, { width: 180, height: 180, top: -30, left: -20, backgroundColor: c.lime }]} />
-        <View style={[styles.ambientBlob, { width: 120, height: 120, top: 10, right: -30, backgroundColor: c.aqua }]} />
-      </View>
+      <Backdrop ref={backdrop} pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+        <View style={[styles.ambientBlob, { width: 180, height: 180, top: 65, left: -20, backgroundColor: c.lime }]} />
+        <View style={[styles.ambientBlob, { width: 120, height: 120, top: 120, right: -30, backgroundColor: c.aqua }]} />
+      </Backdrop>
+      <View style={{ height: 100 }} />
       <View
         style={{
           flexDirection: "row",
@@ -127,6 +134,18 @@ export default function Home() {
         {name ? "Hi, " + name : "Welcome to FunRun"}
       </Label>
       <View style={styles.glassCard}>
+        {blur && (
+          <BlurView
+            testID="weekly-glass-blur"
+            accessibilityElementsHidden
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            tint={light ? "light" : "dark"}
+            intensity={glass.backdrop.blur}
+            blurTarget={backdrop}
+            blurMethod="dimezisBlurViewSdk31Plus"
+          />
+        )}
         <View style={[styles.specularOverlay, { backgroundColor: "rgba(255,255,255,0.12)" }]} />
         <View
           style={{

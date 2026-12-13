@@ -20,7 +20,7 @@ import {
   territoryColors,
   territoryOutline,
 } from "../conquest/geometry";
-import { colors } from "../theme";
+import { territoryPalette } from "../theme";
 
 let mockActor: string | undefined;
 jest.mock("../auth", () => ({
@@ -58,16 +58,16 @@ const fixes = [
 
 test("attack and defense outlines preserve the viewer's ownership fill", () => {
   expect(territoryColors({ mine: true, state: "contested" })).toEqual({
-    color: colors.lime,
-    outline: colors.violet,
+    color: territoryPalette.owned,
+    outline: territoryPalette.defense,
   });
   expect(territoryColors({ mine: false, state: "contested" })).toEqual({
-    color: colors.coral,
-    outline: colors.violet,
+    color: territoryPalette.rival,
+    outline: territoryPalette.defense,
   });
   expect(territoryColors({ mine: false, state: "attempt" })).toEqual({
-    color: colors.coral,
-    outline: colors.aqua,
+    color: territoryPalette.rival,
+    outline: territoryPalette.attack,
   });
 });
 

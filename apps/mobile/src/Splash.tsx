@@ -18,7 +18,7 @@ import {
   wordmarkLimePath,
   wordmarkWhitePath,
 } from "./splash-art";
-import { colors } from "./theme";
+import { brandLime } from "./theme";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const shieldWidth = 148;
@@ -84,7 +84,7 @@ export function Splash() {
       style={[
         StyleSheet.absoluteFillObject,
         {
-          backgroundColor: colors.ink,
+          backgroundColor: "#07111F",
           alignItems: "center",
           justifyContent: "center",
           zIndex: 100,
@@ -93,7 +93,7 @@ export function Splash() {
     >
       <View style={{ width: shieldWidth, aspectRatio: 494 / 523 }}>
         <Svg width="100%" height="100%" viewBox="0 0 494 523">
-          <Path d={shieldPath} fill={colors.lime} fillRule="evenodd" />
+          <Path d={shieldPath} fill={brandLime} fillRule="evenodd" />
           {staticPose && (
             <Path d={staticRunnerPath} fill="white" fillRule="evenodd" />
           )}
@@ -129,7 +129,7 @@ export function Splash() {
         viewBox="0 0 917 155"
       >
         <Path d={wordmarkWhitePath} fill="white" fillRule="evenodd" />
-        <Path d={wordmarkLimePath} fill={colors.lime} fillRule="evenodd" />
+        <Path d={wordmarkLimePath} fill={brandLime} fillRule="evenodd" />
       </Svg>
     </View>
   );

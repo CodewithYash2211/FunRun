@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Pressable, View, StyleSheet, type ViewStyle } from "react-native";
-import { BlurView } from "expo-blur";
+import React, { useEffect } from "react";
+import { Pressable, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import Animated, {
@@ -10,7 +9,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Icon, FilledIcon, Label, type IconName } from "./ui";
-import { motion, tokens, glass } from "./theme";
+import { motion, tokens } from "./theme";
 import { useColors, useGlassColors } from "./appearance";
 import { useSession } from "./session";
 
@@ -24,7 +23,7 @@ const destinations: { name: string; label: string; icon: IconName }[] = [
 ];
 
 const ICON_SIZE = 22;
-const DOCK_ITEM_MIN_WIDTH = 52;
+const DOCK_ITEM_MIN_WIDTH = 48;
 const GO_SIZE = 52;
 
 function DockItem({
@@ -62,6 +61,7 @@ function DockItem({
   const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
+  const outlineStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
 
   const pillStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -76,8 +76,10 @@ function DockItem({
     return (
       <Animated.View style={[styles.goWrapper, containerStyle]}>
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole="tab"
           accessibilityLabel="GO"
+          accessibilityState={{ selected }}
+          aria-selected={selected}
           onPress={onPress}
           style={({ pressed }) => [
             styles.goButton,
@@ -87,7 +89,7 @@ function DockItem({
           <View style={[styles.goInner, { backgroundColor: gc.glassDock }]}>
             <View style={[styles.goSpecular, { backgroundColor: gc.glassSpecular }]} />
             <View style={[styles.goGlow, { backgroundColor: gc.glassAccent }]} />
-            <Icon name="go" color="#07111F" size={26} />
+            <Icon name="go" color={c.ice} size={26} />
           </View>
         </Pressable>
       </Animated.View>
@@ -99,16 +101,17 @@ function DockItem({
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={onPress}
       style={styles.itemPress}
     >
       <Animated.View style={[styles.iconContainer, containerStyle]}>
         <Animated.View style={[styles.pillBg, { backgroundColor: gc.glassAccent }, pillStyle]} />
         <View style={styles.iconRow}>
-          <Animated.View style={[{ opacity: 1 - progress.value }]}>
+          <Animated.View style={outlineStyle}>
             <Icon
               name={icon}
-              color={c.navy === "#E5EFEF" ? "#8A9196" : "#6B7078"}
+              color={c.secondary}
               size={ICON_SIZE}
             />
           </Animated.View>
@@ -120,11 +123,7 @@ function DockItem({
           style={[
             styles.label,
             {
-              color: selected
-                ? c.ice
-                : c.navy === "#E5EFEF"
-                  ? "#8A9196"
-                  : "#6B7078",
+              color: selected ? c.ice : c.secondary,
               fontFamily: selected ? tokens.font.strong : tokens.font.body,
             },
           ]}
@@ -140,6 +139,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
   const c = useColors();
   const gc = useGlassColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { pulse, reduced } = useSession();
   const active = state.routes[state.index]?.name ?? "index";
 
@@ -149,6 +149,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
         styles.wrapper,
         {
           paddingBottom: Math.max(insets.bottom, 12),
+          paddingHorizontal: width < 360 ? 10 : 16,
         },
       ]}
     >
@@ -194,7 +195,6 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    paddingHorizontal: 16,
     paddingTop: 8,
   },
   dockShell: {
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderRadius: tokens.radius.capsule,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 6,
     minHeight: 72,
     position: "relative",
@@ -222,7 +222,8 @@ const styles = StyleSheet.create({
   },
   itemPress: {
     flex: 1,
-    minWidth: DOCK_ITEM_MIN_WIDTH,
+    minHeight: DOCK_ITEM_MIN_WIDTH,
+    minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 4,
@@ -233,12 +234,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
     minHeight: 40,
-    minWidth: DOCK_ITEM_MIN_WIDTH,
+    alignSelf: "stretch",
   },
   pillBg: {
     position: "absolute",
     borderRadius: tokens.radius.pill,
-    width: 56,
+    width: "100%",
     height: 40,
   },
   iconRow: {
