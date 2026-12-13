@@ -1,5 +1,13 @@
 # Progress
 
+## Task 020A UI stabilization
+
+- Implemented. Restored Home’s weekly distance chart, compact first-run action and inbox link. Unified light and dark surfaces, lettering, route preview contrast and the six-tab dock. Glass styling uses translucent surfaces with a single tint per card.
+- Tested. Workspace TypeScript and lint, 41 focused mobile tests, and the running web preview at 320 and 390 px. Reviewed all six destinations in light and dark with isolated empty and populated states. The local screenshot archive contains 24 full-resolution captures.
+- In progress. No release activity for this UI branch.
+- Blocked. Physical Android verification of the integrated candidate remains pending.
+- Planned. Reuse the Task 020 physical checklist when an authorized spare device is available.
+
 ## Task 020 integrated secure Android candidate
 
 - Implemented. Integrated the Claude glass UI and functional baseline. Fixed appearance contrast, dock accessibility, and native blur compatibility. Built private ARM64 rc.2 with the dedicated signer and disabled OTA.

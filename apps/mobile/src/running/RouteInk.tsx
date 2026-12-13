@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import Svg, { Circle, Polyline } from "react-native-svg";
+import { useColors } from "../appearance";
 import { drawableRouteLines, type Sample } from "./model";
 export function RouteInk({
   lines,
@@ -10,6 +11,7 @@ export function RouteInk({
   height?: number | "100%";
   position?: Pick<Sample, "latitude" | "longitude">;
 }) {
+  const c = useColors();
   const outline = useMemo(() => {
     const paths = drawableRouteLines(lines),
       points = paths.flat();
@@ -58,7 +60,7 @@ export function RouteInk({
           key={i}
           points={line}
           fill="none"
-          stroke="#C7FF4A"
+          stroke={c.lime}
           strokeWidth={4}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -69,8 +71,8 @@ export function RouteInk({
           cx={marker[0]}
           cy={marker[1]}
           r={5}
-          fill="#087a71"
-          stroke="#fff"
+          fill={c.aqua}
+          stroke={c.ink}
           strokeWidth={2}
         />
       )}

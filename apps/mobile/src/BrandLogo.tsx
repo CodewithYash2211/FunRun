@@ -83,11 +83,14 @@ export function BrandLogo({
         resizeMode="contain"
         style={{ width: shieldWidth, height: shieldWidth * (523 / 494) }}
       />
-      <Image
-        source={wordmarkArt}
-        resizeMode="contain"
-        style={{ width: wordmarkWidth, height: wordmarkWidth * (155 / 917) }}
-      />
+      <Svg
+        width={wordmarkWidth}
+        height={(wordmarkWidth * 155) / 917}
+        viewBox="0 0 917 155"
+      >
+        <Path d={wordmarkWhitePath} fill={theme.ice} fillRule="evenodd" />
+        <Path d={wordmarkLimePath} fill={theme.lime} fillRule="evenodd" />
+      </Svg>
     </View>
   );
 }

@@ -1,11 +1,11 @@
-import React, { useRef } from "react";
-import { Platform, Pressable, ScrollView, View, StyleSheet } from "react-native";
-import { router, usePathname } from "expo-router";
-import { BlurTargetView, BlurView } from "expo-blur";
+import React from "react";
+import { Pressable, ScrollView, View, StyleSheet } from "react-native";
+import { router } from "expo-router";
 import { BrandLogo } from "../../src/BrandLogo";
 import { Icon, Label } from "../../src/ui";
-import { tokens, glass } from "../../src/theme";
-import { useColors, useGlassColors, useLightAppearance } from "../../src/appearance";
+import { tokens } from "../../src/theme";
+import { useColors } from "../../src/appearance";
+import { Surface } from "../../src/consumer";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
 import { useProfile } from "../../src/fitness/use-profile";
@@ -24,11 +24,6 @@ import { clock } from "../../src/running/model";
 
 export default function Home() {
   const c = useColors();
-  const light = useLightAppearance();
-  const backdrop = useRef<View>(null);
-  const blur = usePathname() === "/" &&
-    (Platform.OS !== "android" || Number(Platform.Version) >= 31);
-  const Backdrop = blur ? BlurTargetView : View;
   const { facts, loaded, error, owner } = useFitness();
   const {
     prefs: { units },
@@ -46,120 +41,43 @@ export default function Home() {
     (t) => t.mine && t.state === "contested",
   );
   const available = loaded && !error;
-  const text = { fontSize: 12, color: c.secondary };
-  const title = {
-    fontFamily: tokens.font.display,
-    fontSize: 19,
-    lineHeight: 25,
-  };
-  const gc = useGlassColors();
-  const styles = StyleSheet.create({
-    glassCard: {
-      borderRadius: tokens.radius.card,
-      borderWidth: 1,
-      borderColor: gc.glassBorder,
-      backgroundColor: gc.glassPrimary,
-      padding: 16,
-      gap: 10,
-      overflow: "hidden",
-    },
-    elevatedCard: {
-      borderRadius: tokens.radius.card,
-      borderWidth: 1,
-      borderColor: gc.glassBorder,
-      backgroundColor: gc.glassElevated,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      gap: 2,
-      overflow: "hidden",
-    },
-    specularOverlay: {
-      position: "absolute",
-      top: 0,
-      left: 0,
-      right: 0,
-      height: "50%",
-      borderRadius: tokens.radius.card,
-      pointerEvents: "none",
-    },
-    ambientBlob: {
-      position: "absolute",
-      borderRadius: 999,
-      opacity: 0.25,
-      pointerEvents: "none",
-    },
-  });
+  const textStyle = { color: c.secondary, fontSize: 13, lineHeight: 19 };
+  const headingStyle = styles.sectionTitle;
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.ink }}
-      contentContainerStyle={{
-        paddingHorizontal: 16,
-        paddingBottom: 24,
-        gap: 14,
-      }}
+      contentContainerStyle={styles.content}
     >
-      <Backdrop ref={backdrop} pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
-        <View style={[styles.ambientBlob, { width: 180, height: 180, top: 65, left: -20, backgroundColor: c.lime }]} />
-        <View style={[styles.ambientBlob, { width: 120, height: 120, top: 120, right: -30, backgroundColor: c.aqua }]} />
-      </Backdrop>
-      <View style={{ height: 100 }} />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 50,
-        }}
-      >
-        <BrandLogo width={118} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <IconAction
-            label="Notifications"
-            icon="bell"
-            onPress={() => router.push("/notifications")}
-          />
-          <Avatar
-            athlete={owner ?? undefined}
-            name={name}
-            size={38}
-            viewable={false}
-            onFallbackPress={() => router.navigate("/(tabs)/you")}
-          />
+      <View>
+        <View style={styles.heroTop}>
+          <BrandLogo width={100} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <IconAction
+              icon="bell"
+              label="Notifications"
+              onPress={() => router.push("/notifications")}
+            />
+            <Avatar
+              athlete={owner ?? undefined}
+              name={name}
+              size={32}
+              viewable={false}
+              onFallbackPress={() => router.navigate("/(tabs)/you")}
+            />
+          </View>
         </View>
+        <Label accessibilityRole="header" style={styles.greeting}>
+          {name ? "Hi, " + name : "Welcome to FunRun"}
+        </Label>
       </View>
-      <Label
-        accessibilityRole="header"
-        style={{ ...title, fontSize: 22, lineHeight: 28 }}
-      >
-        {name ? "Hi, " + name : "Welcome to FunRun"}
-      </Label>
-      <View style={styles.glassCard}>
-        {blur && (
-          <BlurView
-            testID="weekly-glass-blur"
-            accessibilityElementsHidden
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-            tint={light ? "light" : "dark"}
-            intensity={glass.backdrop.blur}
-            blurTarget={backdrop}
-            blurMethod="dimezisBlurViewSdk31Plus"
-          />
-        )}
-        <View style={[styles.specularOverlay, { backgroundColor: "rgba(255,255,255,0.12)" }]} />
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 4,
-          }}
-        >
-          <Label accessibilityRole="header" style={title}>
+
+      <Surface>
+        <View style={styles.sectionHeader}>
+          <Label accessibilityRole="header" style={headingStyle}>
             This week
           </Label>
-          <Label style={text}>{week.dateLabel}</Label>
+          <Label style={textStyle}>{week.dateLabel}</Label>
         </View>
         <View>
           <Label
@@ -168,30 +86,22 @@ export default function Home() {
                 ? "Distance " + distanceLabel(week.distance, units)
                 : "Distance unavailable"
             }
-            adjustsFontSizeToFit
-            numberOfLines={1}
-            style={{
-              fontFamily: tokens.font.display,
-              fontSize: 48,
-              lineHeight: 54,
-              color: c.lime,
-              fontVariant: ["tabular-nums"],
-            }}
+            style={[styles.distance, { color: c.lime }]}
           >
             {available ? distanceLabel(week.distance, units) : "—"}
           </Label>
-          <Label style={text}>Distance</Label>
+          <Label style={textStyle}>Total distance</Label>
         </View>
-        <Bars values={week.series} units={units} />
-        <View
-          style={{
-            flexDirection: "row",
-            paddingTop: 8,
-            borderTopWidth: 1,
-            borderColor: gc.glassBorder,
-            gap: 8,
-          }}
-        >
+        {available ? (
+          <Bars values={week.series} units={units} />
+        ) : (
+          <Label style={textStyle}>
+            {error
+              ? "Activity totals couldn’t be loaded."
+              : "Loading your activity…"}
+          </Label>
+        )}
+        <View style={[styles.metrics, { borderColor: c.line }]}>
           {[
             [
               "Moving time",
@@ -205,49 +115,24 @@ export default function Home() {
             [
               "Current streak",
               week.currentStreak +
-                " " +
-                (week.currentStreak === 1 ? "day" : "days"),
+                (week.currentStreak === 1 ? " day" : " days"),
             ],
           ].map(([label, value]) => (
-            <View key={label} style={{ flex: 1, gap: 1 }}>
-              <Label
-                style={{
-                  fontFamily: tokens.font.strong,
-                  fontVariant: ["tabular-nums"],
-                }}
-              >
+            <View key={label} style={styles.metric}>
+              <Label style={styles.metricValue}>
                 {available ? value : "—"}
               </Label>
-              <Label style={text}>{label}</Label>
+              <Label style={textStyle}>{label}</Label>
             </View>
           ))}
         </View>
-        {!available && (
-          <Label style={text}>
-            {error
-              ? "Activity totals couldn’t be loaded."
-              : "Loading your activity…"}
-          </Label>
-        )}
-      </View>
+      </Surface>
       {available && !facts.length && (
-        <View
-          style={{
-            borderLeftWidth: 3,
-            borderColor: c.lime,
-            paddingLeft: 12,
-            gap: 4,
-          }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Icon name="go" color={c.lime} />
-            <Label accessibilityRole="header" style={title}>
-              Your first run starts here
-            </Label>
-          </View>
-          <Label style={text}>
-            Choose a run or walk and save your first activity.
+        <View style={[styles.firstRun, { borderColor: c.lime }]}>
+          <Label accessibilityRole="header" style={headingStyle}>
+            Your first run starts here
           </Label>
+          <Label style={textStyle}>Record an outdoor run or walk.</Label>
           <View style={{ alignSelf: "flex-start" }}>
             <CompactAction
               label="Start Run"
@@ -256,18 +141,12 @@ export default function Home() {
           </View>
         </View>
       )}
-      {!!week.count && (
-        <View style={{ gap: 4 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Label accessibilityRole="header" style={title}>
-              Insights
-            </Label>
+
+      {/* Insights */}
+      {available && week.count > 0 && (
+        <Surface>
+          <View style={styles.sectionHeader}>
+            <Label style={headingStyle}>Insights</Label>
             <CompactAction
               label="View Stats"
               onPress={() =>
@@ -278,28 +157,22 @@ export default function Home() {
               }
             />
           </View>
-          <Label style={text}>
+          <Label style={[textStyle, styles.sectionBody]}>
             {week.activeDays} active {week.activeDays === 1 ? "day" : "days"}{" "}
             this week
             {longest > 0
               ? " · Longest activity " + distanceLabel(longest, units)
               : ""}
           </Label>
-        </View>
+        </Surface>
       )}
-      <View style={styles.elevatedCard}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
+
+      {/* Territory */}
+      <Surface>
+        <View style={styles.sectionHeader}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Icon name="arena" color={c.lime} />
-            <Label accessibilityRole="header" style={title}>
-              Your ground
-            </Label>
+            <Icon name="arena" color={c.lime} size={18} />
+            <Label style={headingStyle}>Your ground</Label>
           </View>
           <CompactAction
             label="Explore"
@@ -308,19 +181,19 @@ export default function Home() {
         </View>
         {home ? (
           <>
-            <Label style={{ fontFamily: tokens.font.strong }}>
+            <Label style={[styles.territoryCount, { color: c.ice }]}>
               {home.stats.count}{" "}
               {home.stats.count === 1 ? "territory" : "territories"} ·{" "}
               {formatArea(home.stats.areaM2, units)}
             </Label>
             {!home.stats.count && (
-              <Label style={text}>
+              <Label style={[textStyle, styles.sectionBody]}>
                 Enable capture in GO to claim unowned ground along a measured
                 route.
               </Label>
             )}
             {!!groundError && (
-              <Label style={text}>
+              <Label style={[textStyle, styles.sectionBody]}>
                 Showing your last loaded territory totals.
               </Label>
             )}
@@ -328,16 +201,18 @@ export default function Home() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.navigate("/(tabs)/arena")}
-                style={{ minHeight: 44, justifyContent: "center" }}
+                style={{ marginTop: 8 }}
               >
-                <Label style={{ color: c.violet }}>
+                <Label
+                  style={{ color: c.violet, fontFamily: tokens.font.strong }}
+                >
                   Under attack · {defense.name}
                 </Label>
               </Pressable>
             )}
           </>
         ) : (
-          <Label style={text}>
+          <Label style={[textStyle, styles.sectionBody]}>
             {owner
               ? groundError
                 ? "Territory totals are currently unavailable."
@@ -345,18 +220,12 @@ export default function Home() {
               : "Sign in to claim and defend territory."}
           </Label>
         )}
-      </View>
-      <View style={{ gap: 3 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Label accessibilityRole="header" style={title}>
-            Recent activities
-          </Label>
+      </Surface>
+
+      {/* Recent activities */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Label style={headingStyle}>Recent activities</Label>
           <CompactAction
             label="View All"
             onPress={() => router.push("/local-history")}
@@ -366,30 +235,27 @@ export default function Home() {
           <ActivityRow key={item.a.id} item={item} units={units} />
         ))}
         {available && !facts.length && (
-          <Label style={text}>
+          <Label style={[textStyle, styles.sectionBody]}>
             Saved runs and walks will appear here with route previews.
           </Label>
         )}
       </View>
+
+      {/* Friends feed */}
       {!!social?.feed.length && (
-        <View style={{ gap: 3 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Label accessibilityRole="header" style={title}>
-              Friends
-            </Label>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Label style={headingStyle}>Friends</Label>
             <CompactAction
               label="Open Crew"
               onPress={() => router.navigate("/(tabs)/crew")}
             />
           </View>
           {social.feed.slice(0, 2).map((item) => (
-            <Label key={item.actor + ":" + item.id} style={text}>
+            <Label
+              key={item.actor + ":" + item.id}
+              style={[textStyle, { marginBottom: 4 }]}
+            >
               {item.name} · {item.title} · {distanceLabel(item.distance, units)}
             </Label>
           ))}
@@ -398,3 +264,68 @@ export default function Home() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 16,
+    gap: 14,
+  },
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  greeting: {
+    fontFamily: tokens.font.display,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+  },
+  metrics: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 8,
+    flexDirection: "row",
+    gap: 8,
+  },
+  metric: {
+    flex: 1,
+  },
+  distance: {
+    fontFamily: tokens.font.display,
+    fontSize: 38,
+    lineHeight: 43,
+    fontVariant: ["tabular-nums"],
+  },
+  metricValue: {
+    fontFamily: tokens.font.strong,
+  },
+  section: {
+    gap: 4,
+  },
+  firstRun: {
+    borderLeftWidth: 2,
+    paddingLeft: 12,
+    gap: 2,
+  },
+  sectionTitle: {
+    fontFamily: tokens.font.display,
+    fontSize: 17,
+    lineHeight: 23,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 8,
+  },
+  sectionBody: {
+    lineHeight: 18,
+  },
+  territoryCount: {
+    fontFamily: tokens.font.strong,
+    fontSize: 14,
+  },
+});

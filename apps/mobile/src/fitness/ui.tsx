@@ -321,14 +321,14 @@ export function Bars({
         flexDirection: "row",
         alignItems: "flex-end",
         gap: 3,
-        minHeight: 94,
+        minHeight: 72,
       }}
     >
       {values.map((v, i) => (
         <View key={i} style={{ flex: 1, alignItems: "center" }}>
           <View
             style={{
-              height: Math.max(2, (72 * v.value) / top),
+              height: Math.max(2, (50 * v.value) / top),
               width: "75%",
               minWidth: 3,
               backgroundColor: v.value ? c.lime : c.line,
@@ -338,7 +338,7 @@ export function Bars({
           {values.length <= 12 && (
             <Label
               numberOfLines={1}
-              style={{ fontSize: 9, color: c.secondary }}
+              style={{ fontSize: 11, lineHeight: 18, color: c.secondary }}
             >
               {v.label}
             </Label>

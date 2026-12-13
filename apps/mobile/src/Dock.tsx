@@ -17,14 +17,12 @@ const destinations: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "Home", icon: "home" },
   { name: "explore", label: "Explore", icon: "explore" },
   { name: "arena", label: "Arena", icon: "arena" },
-  { name: "go", label: "Go", icon: "go" },
+  { name: "go", label: "GO", icon: "go" },
   { name: "crew", label: "Crew", icon: "crew" },
   { name: "you", label: "You", icon: "you" },
 ];
 
 const ICON_SIZE = 22;
-const DOCK_ITEM_MIN_WIDTH = 48;
-const GO_SIZE = 52;
 
 function DockItem({
   icon,
@@ -61,7 +59,9 @@ function DockItem({
   const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const outlineStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const outlineStyle = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+  }));
 
   const pillStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -71,30 +71,6 @@ function DockItem({
       },
     ],
   }));
-
-  if (isGo) {
-    return (
-      <Animated.View style={[styles.goWrapper, containerStyle]}>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel="GO"
-          accessibilityState={{ selected }}
-          aria-selected={selected}
-          onPress={onPress}
-          style={({ pressed }) => [
-            styles.goButton,
-            pressed && { opacity: 0.8 },
-          ]}
-        >
-          <View style={[styles.goInner, { backgroundColor: gc.glassDock }]}>
-            <View style={[styles.goSpecular, { backgroundColor: gc.glassSpecular }]} />
-            <View style={[styles.goGlow, { backgroundColor: gc.glassAccent }]} />
-            <Icon name="go" color={c.ice} size={26} />
-          </View>
-        </Pressable>
-      </Animated.View>
-    );
-  }
 
   return (
     <Pressable
@@ -106,25 +82,32 @@ function DockItem({
       style={styles.itemPress}
     >
       <Animated.View style={[styles.iconContainer, containerStyle]}>
-        <Animated.View style={[styles.pillBg, { backgroundColor: gc.glassAccent }, pillStyle]} />
+        <Animated.View
+          style={[
+            styles.pillBg,
+            { backgroundColor: gc.glassAccent },
+            pillStyle,
+          ]}
+        />
         <View style={styles.iconRow}>
           <Animated.View style={outlineStyle}>
             <Icon
               name={icon}
-              color={c.secondary}
+              color={isGo ? c.lime : c.secondary}
               size={ICON_SIZE}
             />
           </Animated.View>
           <Animated.View style={[styles.filledIcon, pillStyle]}>
-            <FilledIcon name={icon} color={c.ice} size={ICON_SIZE} />
+            <FilledIcon name={icon} color={c.lime} size={ICON_SIZE} />
           </Animated.View>
         </View>
         <Label
           style={[
             styles.label,
             {
-              color: selected ? c.ice : c.secondary,
-              fontFamily: selected ? tokens.font.strong : tokens.font.body,
+              color: selected || isGo ? c.lime : c.secondary,
+              fontFamily:
+                selected || isGo ? tokens.font.strong : tokens.font.body,
             },
           ]}
         >
@@ -156,7 +139,9 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
       <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
         <View style={[styles.dock]}>
           <View style={[styles.dockBg, { backgroundColor: gc.glassDock }]}>
-            <View style={[styles.dockBorder, { borderColor: gc.glassBorder }]} />
+            <View
+              style={[styles.dockBorder, { borderColor: gc.glassBorder }]}
+            />
           </View>
           {destinations.map((item) => {
             const selected = active === item.name;
@@ -206,9 +191,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderRadius: tokens.radius.capsule,
-    paddingHorizontal: 4,
-    paddingVertical: 6,
-    minHeight: 72,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    minHeight: 60,
     position: "relative",
   },
   dockBg: {
@@ -222,12 +207,12 @@ const styles = StyleSheet.create({
   },
   itemPress: {
     flex: 1,
-    minHeight: DOCK_ITEM_MIN_WIDTH,
+    minHeight: tokens.touch,
     minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 4,
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
   },
   iconContainer: {
     alignItems: "center",
@@ -259,46 +244,5 @@ const styles = StyleSheet.create({
     lineHeight: 13,
     textAlign: "center",
     letterSpacing: 0.2,
-  },
-  goWrapper: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: -8,
-    marginBottom: 4,
-  },
-  goButton: {
-    width: GO_SIZE,
-    height: GO_SIZE,
-    borderRadius: GO_SIZE / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  goInner: {
-    width: GO_SIZE - 4,
-    height: GO_SIZE - 4,
-    borderRadius: (GO_SIZE - 4) / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    position: "relative",
-  },
-  goSpecular: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "45%",
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: "rgba(255,255,255,0.3)",
-  },
-  goGlow: {
-    position: "absolute",
-    bottom: 4,
-    left: "25%",
-    right: "25%",
-    height: 8,
-    borderRadius: 4,
   },
 });

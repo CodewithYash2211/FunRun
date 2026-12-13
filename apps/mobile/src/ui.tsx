@@ -426,7 +426,7 @@ export function useUiStyles() {
           justifyContent: "space-between",
           alignItems: "center",
           gap: 12,
-          paddingVertical: 18,
+          paddingVertical: 14,
           borderBottomWidth: 1,
           borderColor: gc.glassBorder,
         },

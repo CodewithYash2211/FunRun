@@ -1,8 +1,8 @@
 export const colors = {
-  ink: "#1A1C1F",
+  ink: "#1B1D20",
   navy: "#25282C",
-  ice: "#F5F7F9",
-  lime: "#CBD8E2",
+  ice: "#F1F4F6",
+  lime: "#ABD3F0",
   onAccent: "#17222B",
   coral: "#FF9A8B",
   aqua: "#82CBC7",
@@ -10,7 +10,7 @@ export const colors = {
   slate: "#A6AEB5",
   secondary: "#BCC2C8",
   line: "#535B64",
-  elevated: "#30353B",
+  elevated: "#31353A",
   muted: "#A4ADB6",
 };
 export const brandLime = "#C7FF4A";
@@ -48,18 +48,9 @@ export const tokens = {
   },
 };
 export const glass = {
-  primary: 0.52,
-  elevated: 0.68,
+  primary: 0.56,
+  elevated: 0.9,
   dock: 0.78,
-  backdrop: {
-    blur: 28,
-    saturate: 1.8,
-  },
-  specular: {
-    highlight: "rgba(255,255,255,0.45)",
-    reflection: "rgba(255,255,255,0.18)",
-    edge: "rgba(255,255,255,0.25)",
-  },
 };
 export const motion = {
   press: 120,
