@@ -1,5 +1,13 @@
 # Progress
 
+## Task 020 integrated secure Android candidate
+
+- Implemented. Integrated the Claude glass UI and functional baseline. Fixed appearance contrast, dock accessibility, and native blur compatibility. Built private ARM64 rc.2 with the dedicated signer and disabled OTA.
+- Tested. 131 mobile tests, six API tests, TypeScript, lint, Android Hermes export, native release lint, APK assembly and signature verification. Chrome covered both themes and six destinations. The production catalog check confirmed the 013 boundaries.
+- In progress. Device verification of the [private rc.2 candidate](TASK_020_INTEGRATED_RELEASE_REPORT.md).
+- Blocked. Physical verification awaits a spare phone. Migration 014 staging calibration and the public signing transition remain separate release gates.
+- Planned. Verify rc.1 data retention, native glass, outdoor GPS, Mapbox replay, Story Studio and controlled multi-athlete gameplay.
+
 ## Task 018 final readiness
 
 - Implemented. Matched elapsed-time comparisons, explicit limited GPS coverage in split analysis, Home recovery from invalid routes, and the [Claude UI handoff](CLAUDE_FINAL_UI_HANDOFF.md).
