@@ -22,7 +22,7 @@ import {
 } from "../src/running/WorkoutPresentation";
 import { Button, Heading, Label, Page, useUiStyles } from "../src/ui";
 
-import { useColors } from "../src/appearance";
+import { useColors, useGlassColors } from "../src/appearance";
 import RunningMap from "../src/maps/RunningMap";
 import { CompletionMetrics } from "../src/running/CompletionMetrics";
 import { ActivityAnalysis } from "../src/fitness/ActivityAnalysis";
@@ -106,6 +106,7 @@ function waitForForeground(signal: AbortSignal) {
 
 export default function RecordActivity() {
   const c = useColors();
+  const gc = useGlassColors();
   const styles = useUiStyles();
   const game = useConquest();
   const social = useSocial();
@@ -423,7 +424,7 @@ export default function RecordActivity() {
           accessibilityViewIsModal
           accessibilityRole="alert"
           style={{
-            backgroundColor: c.navy,
+            backgroundColor: gc.glassPrimary,
             padding: 24,
             width: "100%",
             maxWidth: 420,
@@ -921,7 +922,7 @@ export default function RecordActivity() {
                   color: c.ice,
                   padding: 12,
                   borderBottomWidth: 1,
-                  borderColor: c.line,
+                  borderColor: gc.glassBorder,
                 }}
               />
             )}
@@ -992,7 +993,7 @@ export default function RecordActivity() {
                     color: c.ice,
                     padding: 12,
                     borderBottomWidth: 1,
-                    borderColor: c.line,
+                    borderColor: gc.glassBorder,
                   }}
                 />
                 <Button
@@ -1173,7 +1174,7 @@ export default function RecordActivity() {
             backgroundColor: "rgba(0,0,0,.7)",
           }}
         >
-          <View style={{ backgroundColor: c.navy, padding: 18 }}>
+          <View style={{ backgroundColor: gc.glassElevated, padding: 18, borderRadius: 20 }}>
             <Heading>Delete local activity?</Heading>
             <Label>
               This removes the saved activity from this device. Confirmed

@@ -6,7 +6,7 @@ import { supabase, useAuth, permissionKey } from "../src/auth";
 import { Button, Label, Page } from "../src/ui";
 import { BrandLogo } from "../src/BrandLogo";
 
-import { useColors } from "../src/appearance";
+import { useColors, useGlassColors } from "../src/appearance";
 import Storage from "@react-native-async-storage/async-storage";
 import { requestNotificationPermission } from "../src/notification-permission";
 import { useSession } from "../src/session";
@@ -25,6 +25,7 @@ const locationSettingsMessages: Record<LocationSettings, string> = {
 
 export default function Account() {
   const c = useColors();
+  const gc = useGlassColors();
   const { session, loading, finishOnboarding, gate } = useAuth();
   const { complete } = useSession();
   const { register } = useLocalSearchParams<{ register?: string }>();
@@ -233,7 +234,7 @@ export default function Account() {
   const input = {
     color: c.ice,
     borderBottomWidth: 1,
-    borderColor: c.line,
+    borderColor: gc.glassBorder,
     padding: 12,
   };
   const detail =

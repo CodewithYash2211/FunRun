@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import type { GameHome, GameTerritory } from "@funrun/shared";
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import { Notice, Row, SectionTitle, Surface } from "../consumer";
 import { Label, Icon } from "../ui";
 import { tokens } from "../theme";
@@ -240,6 +240,7 @@ export function TerritoryRankings({
   entries: GameHome["leaderboard"];
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const {
     prefs: { units },
   } = usePreferences();
@@ -278,7 +279,7 @@ export function TerritoryRankings({
                 padding: 6,
                 alignItems: "center",
                 marginTop: entry.rank === 1 ? 0 : 12,
-                borderTopColor: entry.rank === 1 ? c.lime : c.line,
+                borderTopColor: entry.rank === 1 ? c.lime : gc.glassBorder,
                 borderTopWidth: 2,
               }}
             >

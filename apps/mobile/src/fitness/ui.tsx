@@ -11,7 +11,7 @@ import {
 import { router } from "expo-router";
 import { Label, Icon, useUiStyles, type IconName } from "../ui";
 
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import { RouteInk } from "../running/RouteInk";
 import { statistics } from "../running/model";
 import { distanceLabel, paceLabel, type Fact, type Units } from "./model";
@@ -92,6 +92,7 @@ export function Avatar({
   onFallbackPress?: () => void;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const { record, fresh, scope } = useAvatar(athlete);
   const uri = photo ?? record?.uri;
   const [failed, fail] = useState<string>();
@@ -128,7 +129,7 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        backgroundColor: c.navy,
+        backgroundColor: gc.glassElevated,
         borderRadius: size / 2,
         alignItems: "center",
         justifyContent: "center",
@@ -210,13 +211,14 @@ export function Section({
   children: React.ReactNode;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const styles = useUiStyles();
   return (
     <View
       style={{
         gap: 8,
         borderTopWidth: 1,
-        borderColor: c.line,
+        borderColor: gc.glassBorder,
         paddingTop: 14,
         marginTop: 6,
       }}
@@ -238,6 +240,7 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
       {values.map((s) => (
@@ -251,7 +254,7 @@ export function Tabs<T extends string>({
             paddingHorizontal: 12,
             justifyContent: "center",
             borderBottomWidth: 2,
-            borderColor: s === value ? c.lime : c.line,
+            borderColor: s === value ? c.lime : gc.glassBorder,
           }}
         >
           <Label
@@ -266,6 +269,7 @@ export function Tabs<T extends string>({
 }
 export function Field(props: TextInputProps) {
   const c = useColors();
+  const gc = useGlassColors();
   return (
     <TextInput
       {...props}
@@ -275,7 +279,7 @@ export function Field(props: TextInputProps) {
         paddingVertical: 12,
         paddingHorizontal: 8,
         borderBottomWidth: 1,
-        borderColor: c.line,
+        borderColor: gc.glassBorder,
         minHeight: 46,
       }}
     />
@@ -355,6 +359,7 @@ export function ActivityRow({
   archive?: boolean;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const { a, m } = item;
   const title = a.name || "Outdoor " + a.mode.toLowerCase();
   return (
@@ -373,14 +378,14 @@ export function ActivityRow({
         gap: 12,
         paddingVertical: 10,
         borderBottomWidth: 1,
-        borderColor: c.line,
+        borderColor: gc.glassBorder,
       }}
     >
       <View
         style={{
           width: 64,
           minHeight: 48,
-          backgroundColor: c.navy,
+          backgroundColor: gc.glassElevated,
           justifyContent: "center",
           alignItems: "center",
         }}

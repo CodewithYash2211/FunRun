@@ -1,10 +1,10 @@
 import React from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { BrandLogo } from "../../src/BrandLogo";
 import { Icon, Label } from "../../src/ui";
-import { tokens } from "../../src/theme";
-import { useColors } from "../../src/appearance";
+import { tokens, glass } from "../../src/theme";
+import { useColors, useGlassColors } from "../../src/appearance";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
 import { useProfile } from "../../src/fitness/use-profile";
@@ -46,6 +46,43 @@ export default function Home() {
     fontSize: 19,
     lineHeight: 25,
   };
+  const gc = useGlassColors();
+  const styles = StyleSheet.create({
+    glassCard: {
+      borderRadius: tokens.radius.card,
+      borderWidth: 1,
+      borderColor: gc.glassBorder,
+      backgroundColor: gc.glassPrimary,
+      padding: 16,
+      gap: 10,
+      overflow: "hidden",
+    },
+    elevatedCard: {
+      borderRadius: tokens.radius.card,
+      borderWidth: 1,
+      borderColor: gc.glassBorder,
+      backgroundColor: gc.glassElevated,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      gap: 2,
+      overflow: "hidden",
+    },
+    specularOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: "50%",
+      borderRadius: tokens.radius.card,
+      pointerEvents: "none",
+    },
+    ambientBlob: {
+      position: "absolute",
+      borderRadius: 999,
+      opacity: 0.25,
+      pointerEvents: "none",
+    },
+  });
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.ink }}
@@ -55,6 +92,10 @@ export default function Home() {
         gap: 14,
       }}
     >
+      <View style={{ position: "relative", minHeight: 100 }}>
+        <View style={[styles.ambientBlob, { width: 180, height: 180, top: -30, left: -20, backgroundColor: c.lime }]} />
+        <View style={[styles.ambientBlob, { width: 120, height: 120, top: 10, right: -30, backgroundColor: c.aqua }]} />
+      </View>
       <View
         style={{
           flexDirection: "row",
@@ -85,16 +126,8 @@ export default function Home() {
       >
         {name ? "Hi, " + name : "Welcome to FunRun"}
       </Label>
-      <View
-        style={{
-          backgroundColor: c.navy,
-          borderRadius: 16,
-          padding: 16,
-          gap: 10,
-          borderWidth: 1,
-          borderColor: c.line,
-        }}
-      >
+      <View style={styles.glassCard}>
+        <View style={[styles.specularOverlay, { backgroundColor: "rgba(255,255,255,0.12)" }]} />
         <View
           style={{
             flexDirection: "row",
@@ -136,7 +169,7 @@ export default function Home() {
             flexDirection: "row",
             paddingTop: 8,
             borderTopWidth: 1,
-            borderColor: c.line,
+            borderColor: gc.glassBorder,
             gap: 8,
           }}
         >
@@ -235,15 +268,7 @@ export default function Home() {
           </Label>
         </View>
       )}
-      <View
-        style={{
-          backgroundColor: c.navy,
-          borderRadius: 14,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-          gap: 2,
-        }}
-      >
+      <View style={styles.elevatedCard}>
         <View
           style={{
             flexDirection: "row",

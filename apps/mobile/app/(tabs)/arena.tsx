@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, Page, State, useUiStyles } from "../../src/ui";
 import { useSession } from "../../src/session";
 
-import { useColors } from "../../src/appearance";
+import { useColors, useGlassColors } from "../../src/appearance";
 
 import { useGame } from "../../src/demo/context";
 import { useConquest } from "../../src/conquest/context";
@@ -19,6 +19,7 @@ import { CommunityChallenges } from "../../src/community/CommunityChallenges";
 const sections = ["Challenges", "Territories", "Rankings"] as const;
 export default function Arena() {
   const c = useColors();
+  const gc = useGlassColors();
   const styles = useUiStyles();
   const [s] = useGame();
   const { demo } = useSession();
@@ -53,7 +54,7 @@ export default function Arena() {
                 padding: 10,
                 borderLeftWidth: 3,
                 borderColor: c.coral,
-                backgroundColor: c.navy,
+                backgroundColor: gc.glassElevated,
               }}
             >
               <Label

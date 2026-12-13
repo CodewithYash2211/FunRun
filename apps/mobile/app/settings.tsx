@@ -8,7 +8,7 @@ import * as Location from "expo-location";
 import { Button, Label, Page, type IconName } from "../src/ui";
 import { Row, Segmented, Surface } from "../src/consumer";
 
-import { useColors } from "../src/appearance";
+import { useColors, useGlassColors } from "../src/appearance";
 import { useSession } from "../src/session";
 import { supabase, useAuth } from "../src/auth";
 import { CaptureSetting } from "../src/conquest/ui";
@@ -41,6 +41,7 @@ const categories: { key: string; title: string; icon: IconName }[] = [
 
 export default function Settings() {
   const c = useColors();
+  const gc = useGlassColors();
   const { category: parameter } = useLocalSearchParams<{ category?: string }>();
   const { prefs } = usePreferences();
   const { reduced } = useSession();
@@ -103,6 +104,7 @@ function Toggle({
   onChange: (value: boolean) => void;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   return (
     <Row
       title={label}
@@ -112,7 +114,7 @@ function Toggle({
           value={value}
           onValueChange={onChange}
           trackColor={{ false: c.line, true: c.lime }}
-          thumbColor={c.navy}
+          thumbColor={gc.glassElevated}
         />
       }
     />

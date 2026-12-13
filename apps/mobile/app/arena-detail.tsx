@@ -5,11 +5,13 @@ import { useGame } from "../src/demo/context";
 import { useSession } from "../src/session";
 import { Button, Page, Label } from "../src/ui";
 import { defaultRules } from "@funrun/shared";
+import { useColors } from "../src/appearance";
 export default function Detail() {
   const [s, d] = useGame();
   const { demo } = useSession();
+  const c = useColors();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#07111F" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.ink }}>
       <Page eyebrow="ARENA / DEMO BATTLE" title="The grove">
         {demo && (
           <>

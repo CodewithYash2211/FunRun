@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import * as Picker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { useColors } from "../src/appearance";
+import { useColors, useGlassColors } from "../src/appearance";
 import { Notice, Row, Segmented, Surface } from "../src/consumer";
 import { useConquest } from "../src/conquest/context";
 import { usePreferences } from "../src/fitness/preferences";
@@ -40,6 +40,7 @@ const statLabels: Record<StoryStat, string> = {
 
 export default function StoryStudio() {
   const c = useColors();
+  const gc = useGlassColors();
   const { id, archive } = useLocalSearchParams<{
     id?: string;
     archive?: string;
@@ -261,7 +262,7 @@ export default function StoryStudio() {
                     maxWidth: 310,
                     borderRadius: 12,
                     overflow: "hidden",
-                    borderColor: c.line,
+                    borderColor: gc.glassBorder,
                     borderWidth: 1,
                   }}
                 >

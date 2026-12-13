@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, G } from "react-native-svg";
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import { useReduceMotion } from "../session";
 import { Icon, Label } from "../ui";
 import { tokens } from "../theme";
@@ -21,6 +21,7 @@ export function WorkoutModes({
   onChange: (mode: Mode) => void;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   return (
     <View style={{ flexDirection: "row", gap: 8 }}>
       {(["Run", "Walk"] as const).map((mode) => (
@@ -38,8 +39,8 @@ export function WorkoutModes({
             gap: 7,
             borderRadius: 11,
             borderWidth: 1,
-            borderColor: mode === value ? c.lime : c.line,
-            backgroundColor: pressed || mode === value ? c.elevated : c.navy,
+            borderColor: mode === value ? c.lime : gc.glassBorder,
+            backgroundColor: pressed || mode === value ? c.elevated : gc.glassElevated,
           })}
         >
           <Icon

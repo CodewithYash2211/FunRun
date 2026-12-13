@@ -23,7 +23,14 @@ export const cartography = {
 };
 export const tokens = {
   space: [0, 4, 8, 12, 16, 24, 32, 48],
-  radius: { button: 14, sheet: 24, capsule: 32 },
+  radius: {
+    button: 14,
+    sheet: 24,
+    capsule: 40,
+    pill: 20,
+    card: 18,
+    control: 14,
+  },
   touch: 48,
   icon: 22,
   elevation: 0,
@@ -31,6 +38,20 @@ export const tokens = {
     display: "SpaceGrotesk_700Bold",
     body: "Manrope_500Medium",
     strong: "Manrope_700Bold",
+  },
+};
+export const glass = {
+  primary: 0.52,
+  elevated: 0.68,
+  dock: 0.78,
+  backdrop: {
+    blur: 28,
+    saturate: 1.8,
+  },
+  specular: {
+    highlight: "rgba(255,255,255,0.45)",
+    reflection: "rgba(255,255,255,0.18)",
+    edge: "rgba(255,255,255,0.25)",
   },
 };
 export const motion = {

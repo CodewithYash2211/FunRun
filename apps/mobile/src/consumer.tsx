@@ -6,7 +6,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
-import { useColors } from "./appearance";
+import { useColors, useGlassColors } from "./appearance";
 import { useReduceMotion } from "./session";
 import { motion, tokens } from "./theme";
 import { Icon, Label, type IconName } from "./ui";
@@ -15,12 +15,12 @@ export function Surface({
   children,
   style,
 }: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  const c = useColors();
+  const gc = useGlassColors();
   return (
     <View
       style={[
         s.surface,
-        { backgroundColor: c.navy, borderColor: c.line },
+        { backgroundColor: gc.glassPrimary, borderColor: gc.glassBorder },
         style,
       ]}
     >
@@ -70,10 +70,11 @@ export function Row({
   trailing?: React.ReactNode;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const content = (
     <>
       {icon && (
-        <View style={[s.icon, { backgroundColor: c.elevated }]}>
+        <View style={[s.icon, { backgroundColor: gc.glassElevated }]}>
           <Icon name={icon} color={c.lime} size={19} />
         </View>
       )}
@@ -108,7 +109,7 @@ export function Row({
       onPress={onPress}
       style={({ pressed }) => [
         s.row,
-        pressed && { backgroundColor: c.elevated },
+        pressed && { backgroundColor: gc.glassElevated },
       ]}
     >
       {content}
@@ -153,6 +154,7 @@ export function ProgressTrack({
   color?: string;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const value = Number.isFinite(fraction)
     ? Math.max(0, Math.min(1, fraction))
     : 0;
@@ -164,7 +166,7 @@ export function ProgressTrack({
       style={{
         height: 5,
         borderRadius: 3,
-        backgroundColor: c.line,
+        backgroundColor: gc.glassBorder,
         overflow: "hidden",
       }}
     >
@@ -189,7 +191,7 @@ function Segment({
   selected: boolean;
   onPress: () => void;
 }) {
-  const c = useColors();
+  const gc = useGlassColors();
   const reduceMotion = useReduceMotion()
     ? ReduceMotion.Always
     : ReduceMotion.System;
@@ -213,13 +215,13 @@ function Segment({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: c.elevated, borderRadius: 8 },
+          { backgroundColor: gc.glassElevated, borderRadius: 8 },
           style,
         ]}
       />
       <Label
         style={{
-          color: selected ? c.ice : c.secondary,
+          color: selected ? gc.glassAccent : "#8A9196",
           fontSize: 12,
           lineHeight: 16,
           textAlign: "center",
@@ -241,10 +243,13 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (item: T) => void;
 }) {
-  const c = useColors();
+  const gc = useGlassColors();
   return (
     <View
-      style={[s.segments, { backgroundColor: c.navy, borderColor: c.line }]}
+      style={[
+        s.segments,
+        { backgroundColor: gc.glassPrimary, borderColor: gc.glassBorder },
+      ]}
     >
       {options.map((option) => (
         <Segment

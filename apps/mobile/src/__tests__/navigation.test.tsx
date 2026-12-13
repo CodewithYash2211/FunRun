@@ -44,7 +44,6 @@ test("all six dock destinations navigate and announce selection", () => {
     ["Home", "index"],
     ["Explore", "explore"],
     ["Arena", "arena"],
-    ["Go", "go"],
     ["Crew", "crew"],
     ["You", "you"],
   ]) {
@@ -52,6 +51,8 @@ test("all six dock destinations navigate and announce selection", () => {
     if (route === "index") expect(navigate).not.toHaveBeenCalled();
     else expect(navigate).toHaveBeenLastCalledWith(route);
   }
+  fireEvent.press(view.getByRole("button", { name: "GO" }));
+  expect(navigate).toHaveBeenLastCalledWith("go");
   expect(
     view.getByRole("tab", { name: "Home" }).props.accessibilityState.selected,
   ).toBe(true);

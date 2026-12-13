@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, View, StyleSheet } from "react-native";
+import { Pressable, View, StyleSheet, type ViewStyle } from "react-native";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import Animated, {
@@ -7,11 +8,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from "react-native-reanimated";
-import { Icon, Label, type IconName } from "./ui";
-import { brandLime, motion } from "./theme";
-import { useColors } from "./appearance";
+import { Icon, FilledIcon, Label, type IconName } from "./ui";
+import { motion, tokens, glass } from "./theme";
+import { useColors, useGlassColors } from "./appearance";
 import { useSession } from "./session";
 
 const destinations: { name: string; label: string; icon: IconName }[] = [
@@ -22,169 +22,282 @@ const destinations: { name: string; label: string; icon: IconName }[] = [
   { name: "crew", label: "Crew", icon: "crew" },
   { name: "you", label: "You", icon: "you" },
 ];
-function DockIcon({
+
+const ICON_SIZE = 22;
+const DOCK_ITEM_MIN_WIDTH = 52;
+const GO_SIZE = 52;
+
+function DockItem({
   icon,
+  label,
   selected,
-  go,
+  isGo,
+  onPress,
   reduced,
 }: {
   icon: IconName;
+  label: string;
   selected: boolean;
-  go: boolean;
+  isGo: boolean;
+  onPress: () => void;
   reduced: boolean;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const progress = useSharedValue(selected ? 1 : 0);
-  const scale = useSharedValue(selected ? 1.07 : 1);
+  const scale = useSharedValue(selected ? 1.05 : 1);
+
   useEffect(() => {
-    const reduceMotion = reduced ? ReduceMotion.Always : ReduceMotion.System;
-    progress.value = withTiming(selected ? 1 : 0, {
-      duration: motion.selection,
-      reduceMotion,
+    const rm = reduced ? ReduceMotion.Always : ReduceMotion.System;
+    progress.value = withSpring(selected ? 1 : 0, {
+      ...motion.spring,
+      reduceMotion: rm,
     });
-    scale.value = reduced
-      ? 1
-      : withSpring(selected ? 1.07 : 1, { ...motion.spring, reduceMotion });
-  }, [progress, reduced, scale, selected]);
-  const motionStyle = useAnimatedStyle(() => ({
+    scale.value = withSpring(selected ? (isGo ? 1.08 : 1.05) : 1, {
+      ...motion.spring,
+      reduceMotion: rm,
+    });
+  }, [progress, reduced, scale, selected, isGo]);
+
+  const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const accent = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const inactive = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  return (
-    <Animated.View style={[s.iconSlot, motionStyle]}>
-      {go ? (
-        <View style={s.go}>
-          <Label style={s.goText}>GO</Label>
-        </View>
-      ) : (
-        <>
-          <Animated.View style={inactive}>
-            <Icon name={icon} color={c.secondary} />
-          </Animated.View>
-          <Animated.View style={[s.accentIcon, accent]}>
-            <Icon name={icon} color={c.lime} />
-          </Animated.View>
-        </>
-      )}
-    </Animated.View>
-  );
-}
-export function Dock({ state, navigation }: BottomTabBarProps) {
-  const c = useColors();
-  const insets = useSafeAreaInsets();
-  const { pulse, reduced } = useSession();
-  const [width, setWidth] = useState(0);
-  const active = state.routes[state.index]?.name ?? "index";
-  const index = destinations.findIndex((item) => item.name === active);
-  const indicator = useAnimatedStyle(() => ({
-    opacity: width && index >= 0 ? 1 : 0,
+
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
     transform: [
       {
-        translateX: withSpring((width / 6) * (index + 0.5) - 7, {
-          ...motion.spring,
-          reduceMotion: reduced ? ReduceMotion.Always : ReduceMotion.System,
-        }),
+        scale: 0.85 + 0.15 * progress.value,
       },
     ],
   }));
+
+  if (isGo) {
+    return (
+      <Animated.View style={[styles.goWrapper, containerStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="GO"
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.goButton,
+            pressed && { opacity: 0.8 },
+          ]}
+        >
+          <View style={[styles.goInner, { backgroundColor: gc.glassDock }]}>
+            <View style={[styles.goSpecular, { backgroundColor: gc.glassSpecular }]} />
+            <View style={[styles.goGlow, { backgroundColor: gc.glassAccent }]} />
+            <Icon name="go" color="#07111F" size={26} />
+          </View>
+        </Pressable>
+      </Animated.View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={styles.itemPress}
+    >
+      <Animated.View style={[styles.iconContainer, containerStyle]}>
+        <Animated.View style={[styles.pillBg, { backgroundColor: gc.glassAccent }, pillStyle]} />
+        <View style={styles.iconRow}>
+          <Animated.View style={[{ opacity: 1 - progress.value }]}>
+            <Icon
+              name={icon}
+              color={c.navy === "#E5EFEF" ? "#8A9196" : "#6B7078"}
+              size={ICON_SIZE}
+            />
+          </Animated.View>
+          <Animated.View style={[styles.filledIcon, pillStyle]}>
+            <FilledIcon name={icon} color={c.ice} size={ICON_SIZE} />
+          </Animated.View>
+        </View>
+        <Label
+          style={[
+            styles.label,
+            {
+              color: selected
+                ? c.ice
+                : c.navy === "#E5EFEF"
+                  ? "#8A9196"
+                  : "#6B7078",
+              fontFamily: selected ? tokens.font.strong : tokens.font.body,
+            },
+          ]}
+        >
+          {label}
+        </Label>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+export function Dock({ state, navigation }: BottomTabBarProps) {
+  const c = useColors();
+  const gc = useGlassColors();
+  const insets = useSafeAreaInsets();
+  const { pulse, reduced } = useSession();
+  const active = state.routes[state.index]?.name ?? "index";
+
   return (
     <View
-      style={{
-        paddingBottom: Math.max(insets.bottom, 6),
-        paddingTop: 3,
-        paddingHorizontal: 8,
-        backgroundColor: c.ink,
-      }}
+      style={[
+        styles.wrapper,
+        {
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
     >
-      <View
-        style={[s.dock, { backgroundColor: c.navy }]}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      >
-        {destinations.map((item) => {
-          const selected = active === item.name;
-          const go = item.name === "go";
-          return (
-            <Pressable
-              key={item.name}
-              accessibilityRole="tab"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected }}
-              aria-selected={selected}
-              onPress={() => {
-                const route = state.routes.find((r) => r.name === item.name);
-                if (!route) return;
-                if (
-                  !navigation.emit({
-                    type: "tabPress",
-                    target: route.key,
-                    canPreventDefault: true,
-                  }).defaultPrevented
-                ) {
-                  if (selected) return;
-                  pulse();
-                  navigation.navigate(item.name);
-                }
-              }}
-              style={({ pressed }) => [s.item, pressed && { opacity: 0.65 }]}
-            >
-              <DockIcon
+      <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
+        <View style={[styles.dock]}>
+          <View style={[styles.dockBg, { backgroundColor: gc.glassDock }]}>
+            <View style={[styles.dockBorder, { borderColor: gc.glassBorder }]} />
+          </View>
+          {destinations.map((item) => {
+            const selected = active === item.name;
+            const isGo = item.name === "go";
+            return (
+              <DockItem
+                key={item.name}
                 icon={item.icon}
+                label={item.label}
                 selected={selected}
-                go={go}
+                isGo={isGo}
                 reduced={reduced}
+                onPress={() => {
+                  const route = state.routes.find((r) => r.name === item.name);
+                  if (!route) return;
+                  if (
+                    !navigation.emit({
+                      type: "tabPress",
+                      target: route.key,
+                      canPreventDefault: true,
+                    }).defaultPrevented
+                  ) {
+                    if (selected) return;
+                    pulse();
+                    navigation.navigate(item.name);
+                  }
+                }}
               />
-            </Pressable>
-          );
-        })}
-        <Animated.View
-          pointerEvents="none"
-          style={[s.indicator, { backgroundColor: c.lime }, indicator]}
-        />
+            );
+          })}
+        </View>
       </View>
     </View>
   );
 }
-const s = StyleSheet.create({
+
+const styles = StyleSheet.create({
+  wrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  dockShell: {
+    borderRadius: tokens.radius.capsule,
+    overflow: "hidden",
+  },
   dock: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 22,
-    paddingBottom: 4,
+    justifyContent: "space-between",
+    borderRadius: tokens.radius.capsule,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    minHeight: 72,
+    position: "relative",
   },
-  item: {
+  dockBg: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: tokens.radius.capsule,
+  },
+  dockBorder: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: tokens.radius.capsule,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+  },
+  itemPress: {
     flex: 1,
-    minHeight: 47,
+    minWidth: DOCK_ITEM_MIN_WIDTH,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 4,
+    paddingHorizontal: 2,
   },
-  iconSlot: {
-    width: 44,
-    height: 38,
+  iconContainer: {
     alignItems: "center",
     justifyContent: "center",
+    gap: 2,
+    minHeight: 40,
+    minWidth: DOCK_ITEM_MIN_WIDTH,
   },
-  accentIcon: { position: "absolute", left: 11, top: 8 },
-  go: {
-    width: 42,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: brandLime,
-    borderRadius: 16,
-  },
-  goText: {
-    color: "#07111F",
-    fontFamily: "SpaceGrotesk_700Bold",
-    fontStyle: "italic",
-    fontSize: 16,
-  },
-  indicator: {
+  pillBg: {
     position: "absolute",
-    bottom: 3,
+    borderRadius: tokens.radius.pill,
+    width: 56,
+    height: 40,
+  },
+  iconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  },
+  filledIcon: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: {
+    fontSize: 10,
+    lineHeight: 13,
+    textAlign: "center",
+    letterSpacing: 0.2,
+  },
+  goWrapper: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -8,
+    marginBottom: 4,
+  },
+  goButton: {
+    width: GO_SIZE,
+    height: GO_SIZE,
+    borderRadius: GO_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  goInner: {
+    width: GO_SIZE - 4,
+    height: GO_SIZE - 4,
+    borderRadius: (GO_SIZE - 4) / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+  },
+  goSpecular: {
+    position: "absolute",
+    top: 0,
     left: 0,
-    width: 14,
-    height: 2,
-    borderRadius: 2,
+    right: 0,
+    height: "45%",
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomColor: "rgba(255,255,255,0.3)",
+  },
+  goGlow: {
+    position: "absolute",
+    bottom: 4,
+    left: "25%",
+    right: "25%",
+    height: 8,
+    borderRadius: 4,
   },
 });

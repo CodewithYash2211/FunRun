@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import { Segmented, Surface } from "../consumer";
 import RunningMap from "../maps/RunningMap";
 import { clock } from "../running/model";
@@ -19,6 +19,7 @@ export function RouteReplay({
   units: Units;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof speeds)[number]>("1×");
@@ -146,7 +147,7 @@ export function RouteReplay({
       >
         <View
           pointerEvents="none"
-          style={{ height: 6, backgroundColor: c.line }}
+          style={{ height: 6, backgroundColor: gc.glassBorder }}
         >
           <View
             style={{

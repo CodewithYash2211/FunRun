@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import {
   Notice,
   ProgressTrack,
@@ -38,6 +38,7 @@ function DistanceChart({
   units: Units;
 }) {
   const c = useColors();
+  const gc = useGlassColors();
   const [index, setIndex] = useState(0);
   const selected = Math.min(series.length - 1, index);
   const point = series[selected];
@@ -72,7 +73,7 @@ function DistanceChart({
               alignItems: "flex-end",
               gap: 2,
               borderBottomWidth: 1,
-              borderColor: c.line,
+              borderColor: gc.glassBorder,
             }}
           >
             <View
@@ -83,7 +84,7 @@ function DistanceChart({
                 right: 0,
                 top: "50%",
                 borderTopWidth: 1,
-                borderColor: c.line,
+                borderColor: gc.glassBorder,
               }}
             />
             {series.map((p, i) => (
@@ -99,7 +100,7 @@ function DistanceChart({
                         : c.secondary
                       : p.value
                         ? c.aqua
-                        : c.line,
+                        : gc.glassBorder,
                   borderTopLeftRadius: 3,
                   borderTopRightRadius: 3,
                 }}

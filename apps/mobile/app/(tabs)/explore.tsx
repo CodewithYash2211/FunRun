@@ -11,7 +11,7 @@ import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useReducedMotion } from "react-native-reanimated";
 import { Button, Label } from "../../src/ui";
 
-import { useColors } from "../../src/appearance";
+import { useColors, useGlassColors } from "../../src/appearance";
 import { colors, tokens } from "../../src/theme";
 import { demoAllowed, useSession } from "../../src/session";
 import { DemoMap } from "../../src/maps/DemoMap";
@@ -31,6 +31,7 @@ import {
 } from "../../src/conquest/ui";
 export default function Explore() {
   const c = useColors();
+  const gc = useGlassColors();
   const { demo, setDemo } = useSession();
   const { prefs, update } = usePreferences();
   const [layers, setLayers] = useState(false);
@@ -156,7 +157,7 @@ export default function Explore() {
             style={{
               paddingHorizontal: 14,
               paddingBottom: 8,
-              backgroundColor: c.navy,
+              backgroundColor: gc.glassElevated,
             }}
           >
             <Tabs
@@ -250,7 +251,7 @@ export default function Explore() {
             enableDynamicSizing={false}
             enablePanDownToClose
             onClose={() => setSelected(undefined)}
-            backgroundStyle={{ backgroundColor: c.navy }}
+            backgroundStyle={{ backgroundColor: gc.glassElevated }}
             handleIndicatorStyle={{ backgroundColor: c.secondary }}
           >
             <BottomSheetScrollView
@@ -294,7 +295,7 @@ export default function Explore() {
         enablePanDownToClose
         animateOnMount={!reduce}
         onClose={() => setSelected(undefined)}
-        backgroundStyle={{ backgroundColor: c.navy }}
+        backgroundStyle={{ backgroundColor: gc.glassElevated }}
         handleIndicatorStyle={{ backgroundColor: c.secondary }}
       >
         {territory && (
