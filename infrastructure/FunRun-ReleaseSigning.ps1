@@ -117,7 +117,7 @@ try {
         $artifactName = "FunRun-Secure-Migration-$Channel.apk"
         if ($ReleaseCandidate) {
             $env:FUNRUN_ANDROID_RELEASE_CANDIDATE = '1'
-            $artifactName = 'FunRun-1.0.3-rc.1-arm64.apk'
+            $artifactName = 'FunRun-1.0.3-rc.2-arm64.apk'
         }
         $fingerprint = Show-Fingerprint
     }
