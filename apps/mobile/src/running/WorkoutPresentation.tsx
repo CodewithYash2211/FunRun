@@ -11,6 +11,7 @@ import { useColors, useGlassColors } from "../appearance";
 import { useReduceMotion } from "../session";
 import { Icon, Label } from "../ui";
 import { tokens } from "../theme";
+import { GlassSheen } from "../GlassSheen";
 import type { Mode } from "./model";
 
 export function WorkoutModes({
@@ -43,6 +44,7 @@ export function WorkoutModes({
             backgroundColor: mode === value ? c.action : pressed ? c.elevated : gc.glassElevated,
           })}
         >
+          {mode !== value && <GlassSheen radius={11} />}
           <Icon
             name={mode === "Run" ? "run" : "walk"}
             color={mode === value ? c.onAccent : c.secondary}

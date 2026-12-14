@@ -18,6 +18,7 @@ import Animated, {
 import Svg, { Path, Circle } from "react-native-svg";
 import { tokens, motion } from "./theme";
 import { useColors, useGlassColors } from "./appearance";
+import { GlassSheen } from "./GlassSheen";
 import { useReduceMotion } from "./session";
 
 export function Label({ style, ...props }: TextProps) {
@@ -141,6 +142,7 @@ export function Button({
           (disabled || loading) && { opacity: 0.5 },
         ]}
       >
+        {secondary && !destructive && <GlassSheen radius={tokens.radius.button} />}
         {loading ? (
           <ActivityIndicator color={destructive ? c.coral : secondary ? c.ice : c.onAccent} />
         ) : (
@@ -418,7 +420,6 @@ export function useUiStyles() {
         secondaryButton: {
           backgroundColor: gc.glassElevated,
           borderColor: gc.glassBorder,
-          borderTopColor: gc.glassEdge,
           borderWidth: 1,
         },
         state: { paddingVertical: 28, gap: 12 },

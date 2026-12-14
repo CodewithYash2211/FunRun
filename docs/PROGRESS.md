@@ -264,3 +264,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Implemented. Frosted aqua light surfaces, smoky silver dark surfaces, stronger sheet backings, a reflective six-destination dock with a circular GO control, and recolored original FunRun artwork. Default Mapbox streets follow app appearance. Explicit map layer choices retain their own styles.
 - Tested. Workspace TypeScript, ESLint and 41 focused mobile tests passed. Inspected 72 Playwright captures of the running app across six destinations, two themes, two isolated fixture states and 320, 360 and 390 px widths. Explore rendered live Mapbox tiles in all captures. Browser smoke checks covered Satellite persistence after changing appearance and Walk setup with isolated geolocation.
 - Planned. Verify native blur, safe areas, scroll performance and outdoor recording readability on Android. Android 12 and newer use the dock blur path. Older Android versions use the translucent fallback.
+
+## Task 020A.2 glass and brand refinement
+
+- Implemented. Added directional reflections, rim highlights and layered shadows to the shared glass surfaces. Each dock icon sits in a small glass lens. Restored the approved neutral dark palette and gave the original FunRun shield and wordmark a larger, two-tone header treatment.
+- Tested. Workspace TypeScript, ESLint and 41 focused mobile tests passed. Playwright captured Home, GO and Explore in both themes at 320 and 390 px with isolated empty and populated data. The browser rendered live Mapbox tiles and kept the six dock destinations within the viewport.
+- Planned. Verify blur and glass contrast on Android hardware. The dock diffuses its own backing, and cards and controls use SVG lighting. Android versions below 12 use the translucent dock fallback.

@@ -34,6 +34,9 @@ export function useGlassColors() {
     glassBorder: material.border,
     glassEdge: material.edge,
     glassAccent: material.selection,
+    glassCardShadow: material.cardShadow,
+    glassControlShadow: material.controlShadow,
+    glassDockShadow: material.dockShadow,
   };
 }
 

@@ -16,12 +16,16 @@ export function Surface({
   children,
   style,
 }: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  const { glassPrimary, glassBorder } = useGlassColors();
+  const { glassPrimary, glassBorder, glassCardShadow } = useGlassColors();
   return (
     <View
       style={[
         s.surface,
-        { backgroundColor: glassPrimary, borderColor: glassBorder },
+        {
+          backgroundColor: glassPrimary,
+          borderColor: glassBorder,
+          boxShadow: glassCardShadow,
+        },
         style,
       ]}
     >
@@ -272,7 +276,6 @@ const s = StyleSheet.create({
     borderRadius: tokens.radius.card,
     padding: 14,
     gap: 10,
-    boxShadow: "0px 3px 9px rgba(18,24,24,0.12)",
   },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontFamily: tokens.font.display, fontSize: 19, lineHeight: 25 },

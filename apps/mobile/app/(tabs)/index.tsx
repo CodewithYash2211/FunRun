@@ -51,7 +51,7 @@ export default function Home() {
     >
       <View>
         <View style={styles.heroTop}>
-          <BrandLogo width={100} />
+          <BrandLogo width={152} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <IconAction
               icon="bell"

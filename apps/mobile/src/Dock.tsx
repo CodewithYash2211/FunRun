@@ -49,6 +49,7 @@ function DockItem({
 }) {
   const c = useColors();
   const gc = useGlassColors();
+  const lensRadius = isGo ? 14 : 12;
   const progress = useSharedValue(selected ? 1 : 0);
   const scale = useSharedValue(selected ? 1.05 : 1);
 
@@ -98,19 +99,26 @@ function DockItem({
           ]}
         />
         <View style={styles.iconRow}>
-          {isGo && (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.goRing,
-                { borderColor: selected ? c.onAccent : gc.glassEdge },
-              ]}
-            />
-          )}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.lens,
+              {
+                width: lensRadius * 2,
+                height: lensRadius * 2,
+                borderRadius: lensRadius,
+                backgroundColor: selected ? c.action : gc.glassElevated,
+                borderColor: isGo ? gc.glassEdge : gc.glassBorder,
+                boxShadow: gc.glassControlShadow,
+              },
+            ]}
+          >
+            <GlassSheen radius={lensRadius} variant="lens" />
+          </View>
           <Animated.View style={outlineStyle}>
             <Icon
               name={icon}
-              color={isGo ? c.lime : c.secondary}
+              color={c.ice}
               size={ICON_SIZE}
             />
           </Animated.View>
@@ -157,14 +165,14 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
         },
       ]}
     >
-      <View style={styles.dockShadow}>
+      <View style={{ borderRadius: tokens.radius.capsule, boxShadow: gc.glassDockShadow }}>
         <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
           <Backdrop
             ref={target}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           >
-            <GlassSheen radius={tokens.radius.capsule} diffused />
+            <GlassSheen radius={tokens.radius.capsule} variant="backdrop" />
           </Backdrop>
           {blur && (
             <BlurView
@@ -184,7 +192,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
               { backgroundColor: gc.glassDock, borderColor: gc.glassBorder },
             ]}
           >
-            <GlassSheen radius={tokens.radius.capsule} />
+            <GlassSheen radius={tokens.radius.capsule} variant="dock" />
           </View>
           <View style={styles.dock}>
             {destinations.map((item) => {
@@ -232,10 +240,6 @@ const styles = StyleSheet.create({
   dockShell: {
     borderRadius: tokens.radius.capsule,
     overflow: "hidden",
-  },
-  dockShadow: {
-    borderRadius: tokens.radius.capsule,
-    boxShadow: "0px 5px 13px rgba(18,24,24,0.24)",
   },
   dock: {
     flexDirection: "row",
@@ -286,12 +290,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  goRing: {
+  lens: {
     position: "absolute",
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
     fontSize: 10,
