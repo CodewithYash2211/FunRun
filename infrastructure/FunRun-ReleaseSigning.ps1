@@ -117,7 +117,7 @@ try {
         $artifactName = "FunRun-Secure-Migration-$Channel.apk"
         if ($ReleaseCandidate) {
             $env:FUNRUN_ANDROID_RELEASE_CANDIDATE = '1'
-            $artifactName = 'FunRun-1.0.3-rc.2-arm64.apk'
+            $artifactName = 'FunRun-1.0.3-rc.3-arm64.apk'
         }
         $fingerprint = Show-Fingerprint
     }
@@ -153,7 +153,11 @@ try {
             $private = Join-Path $OwnerDirectory $(if ($ReleaseCandidate) { 'candidate-apks' } else { 'migration-apks' })
             New-Item -ItemType Directory -Path $private -Force | Out-Null
             $verifiedApk = Join-Path $private $artifactName
-            Copy-Item -LiteralPath $apk.ProviderPath -Destination $verifiedApk
+            if ($ReleaseCandidate) {
+                [IO.File]::Copy($apk.ProviderPath, $verifiedApk, $false)
+            } else {
+                Copy-Item -LiteralPath $apk.ProviderPath -Destination $verifiedApk
+            }
             Get-FileHash -LiteralPath $verifiedApk -Algorithm SHA256
         } finally { Pop-Location }
     } finally { Pop-Location }

@@ -270,3 +270,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Implemented. Added directional reflections, rim highlights and layered shadows to the shared glass surfaces. Each dock icon sits in a small glass lens. Restored the approved neutral dark palette and gave the original FunRun shield and wordmark a larger, two-tone header treatment.
 - Tested. Workspace TypeScript, ESLint and 41 focused mobile tests passed. Playwright captured Home, GO and Explore in both themes at 320 and 390 px with isolated empty and populated data. The browser rendered live Mapbox tiles and kept the six dock destinations within the viewport.
 - Planned. Verify blur and glass contrast on Android hardware. The dock diffuses its own backing, and cards and controls use SVG lighting. Android versions below 12 use the translucent dock fallback.
+
+## Task 020B private Android candidate
+
+- Implemented. Built FunRun 1.0.3-rc.3, version code 6, for ARM64 with dedicated release signing and OTA disabled. All 27 native libraries match rc.2, and runtime `1.0.3-native.1` is unchanged. The APK is stored in the owner's private candidate directory.
+- Tested. Workspace TypeScript, ESLint, API build, 131 mobile tests, six API tests, isolated PostGIS regression, and Gradle release assembly with Android lint passed. APK verification confirmed the signer, 16 KB ZIP alignment, Hermes bundle, Task 020A.2 artwork and theme markers, public service configuration, and unchanged hashes for 19 earlier APKs. Read-only Supabase and Mapbox probes returned the expected responses.
+- Planned. On a spare ARM64 device, upgrade the dedicated-signature rc.2 and check activity retention, then verify cold launch, both themes and the dock, GPS and screen-off recording, and native story sharing. ADB reported no attached device during this build.
