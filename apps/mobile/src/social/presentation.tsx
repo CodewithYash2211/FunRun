@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { useColors } from "../appearance";
+import { useColors, useGlassColors } from "../appearance";
 import { Surface } from "../consumer";
 import { distanceLabel, paceLabel, type Units } from "../fitness/model";
 import { Avatar } from "../fitness/ui";
@@ -25,11 +25,12 @@ export function SharedActivity({
   profileLink?: boolean;
 }) {
   const c = useColors();
+  const { glassElevated } = useGlassColors();
   const name = (
     <Label style={{ fontFamily: tokens.font.strong }}>{entry.name}</Label>
   );
   return (
-    <Surface>
+    <Surface style={{ backgroundColor: glassElevated, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Avatar athlete={entry.actor} name={entry.name} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -62,7 +63,15 @@ export function SharedActivity({
           {entry.title}
         </Label>
       </View>
-      <Label style={{ color: c.secondary, fontSize: 12 }}>
+      <Label
+        style={{
+          color: c.secondary,
+          fontSize: 12,
+          borderTopWidth: 1,
+          borderColor: c.line,
+          paddingTop: 6,
+        }}
+      >
         {entry.mode} · {distanceLabel(entry.distance, units)} ·{" "}
         {clock(entry.moving)} ·{" "}
         {paceLabel(

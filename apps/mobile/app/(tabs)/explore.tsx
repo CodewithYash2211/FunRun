@@ -251,7 +251,7 @@ export default function Explore() {
             enableDynamicSizing={false}
             enablePanDownToClose
             onClose={() => setSelected(undefined)}
-            backgroundStyle={{ backgroundColor: gc.glassElevated }}
+            backgroundStyle={{ backgroundColor: gc.glassDialog, borderWidth: 1, borderColor: gc.glassEdge }}
             handleIndicatorStyle={{ backgroundColor: c.secondary }}
           >
             <BottomSheetScrollView
@@ -295,7 +295,7 @@ export default function Explore() {
         enablePanDownToClose
         animateOnMount={!reduce}
         onClose={() => setSelected(undefined)}
-        backgroundStyle={{ backgroundColor: gc.glassElevated }}
+        backgroundStyle={{ backgroundColor: gc.glassDialog, borderWidth: 1, borderColor: gc.glassEdge }}
         handleIndicatorStyle={{ backgroundColor: c.secondary }}
       >
         {territory && (

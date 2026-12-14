@@ -11,7 +11,8 @@ import {
 import type { Camera } from "@rnmapbox/maps";
 import { territoryFeatures } from "../conquest/geometry";
 import { usePreferences } from "../fitness/preferences";
-import { mapStyles } from "./styles";
+import { mapStyleForAppearance } from "./styles";
+import { useColors, useLightAppearance } from "../appearance";
 
 export default function RunningMap({
   lines = [],
@@ -24,6 +25,8 @@ export default function RunningMap({
   cameraTarget,
 }: MapProps) {
   const { prefs } = usePreferences();
+  const c = useColors();
+  const styleURL = mapStyleForAppearance(prefs.style, useLightAppearance());
   const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const configured = !!token && /^pk\.[\w.-]+$/.test(token);
   const [ready, setReady] = useState(false),
@@ -57,7 +60,7 @@ export default function RunningMap({
   useEffect(() => {
     setReady(false);
     setError("");
-  }, [prefs.style]);
+  }, [styleURL]);
   useEffect(() => {
     if (ready && cameraTarget && appliedTarget.current !== cameraTarget) {
       appliedTarget.current = cameraTarget;
@@ -116,7 +119,7 @@ export default function RunningMap({
           flex: 1,
           justifyContent: "center",
           padding: 24,
-          backgroundColor: "#EAEDE5",
+          backgroundColor: c.ink,
         }}
       >
         <Label style={{ color: "#07111F" }}>
@@ -144,7 +147,7 @@ export default function RunningMap({
       <MapView
         key={attempt}
         style={{ flex: 1 }}
-        styleURL={mapStyles[prefs.style]}
+        styleURL={styleURL}
         attributionEnabled
         logoEnabled
         compassEnabled
@@ -211,6 +214,10 @@ export default function RunningMap({
         )}
         <ShapeSource id={historical ? "history" : "route"} shape={geometry}>
           <LineLayer
+            id="activity-line-casing"
+            style={{ lineColor: "#FAFCFC", lineWidth: 6, lineCap: "round", lineJoin: "round" }}
+          />
+          <LineLayer
             id="activity-line"
             style={{
               lineColor: "#087a71",
@@ -272,8 +279,8 @@ export default function RunningMap({
             position: "absolute",
             left: 12,
             top: 12,
-            color: "#07111F",
-            backgroundColor: "#fff",
+            color: c.ice,
+            backgroundColor: c.navy,
           }}
         >
           Loading map…
@@ -292,10 +299,10 @@ export default function RunningMap({
           borderRadius: 8,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#07111F",
+          backgroundColor: c.navy,
         }}
       >
-        <Label style={{ fontSize: 14, color: "#EAF4FF" }}>N</Label>
+        <Label style={{ fontSize: 14, color: c.ice }}>N</Label>
       </Pressable>
     </View>
   );

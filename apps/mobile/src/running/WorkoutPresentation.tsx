@@ -40,14 +40,14 @@ export function WorkoutModes({
             borderRadius: 11,
             borderWidth: 1,
             borderColor: mode === value ? c.lime : gc.glassBorder,
-            backgroundColor: pressed || mode === value ? c.elevated : gc.glassElevated,
+            backgroundColor: mode === value ? c.action : pressed ? c.elevated : gc.glassElevated,
           })}
         >
           <Icon
             name={mode === "Run" ? "run" : "walk"}
-            color={mode === value ? c.lime : c.secondary}
+            color={mode === value ? c.onAccent : c.secondary}
           />
-          <Label style={{ fontFamily: tokens.font.strong }}>{mode}</Label>
+          <Label style={{ fontFamily: tokens.font.strong, color: mode === value ? c.onAccent : c.ice }}>{mode}</Label>
         </Pressable>
       ))}
     </View>

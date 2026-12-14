@@ -1,19 +1,20 @@
 export const colors = {
-  ink: "#1B1D20",
-  navy: "#25282C",
-  ice: "#F1F4F6",
-  lime: "#ABD3F0",
-  onAccent: "#17222B",
-  coral: "#FF9A8B",
-  aqua: "#82CBC7",
+  ink: "#252C39",
+  navy: "#2E3344",
+  ice: "#EEF1F5",
+  lime: "#5B9FD6",
+  action: "#5B9FD6",
+  onAccent: "#1A1E2C",
+  coral: "#FF6B57",
+  aqua: "#5B9FD6",
   violet: "#EBC68D",
-  slate: "#A6AEB5",
-  secondary: "#BCC2C8",
-  line: "#535B64",
-  elevated: "#31353A",
-  muted: "#A4ADB6",
+  slate: "#8E94A6",
+  secondary: "#8E94A6",
+  line: "#3A4050",
+  elevated: "#313848",
+  muted: "#6B7280",
 };
-export const brandLime = "#C7FF4A";
+export const brandLime = "#5B9FD6";
 export const territoryPalette = {
   owned: brandLime,
   rival: "#FF6B57",
@@ -47,11 +48,30 @@ export const tokens = {
     strong: "Manrope_700Bold",
   },
 };
-export const glass = {
-  primary: 0.56,
-  elevated: 0.9,
-  dock: 0.78,
-};
+export const glassPalette = {
+  light: {
+    tint: "#EEF1F5",
+    silver: "#5B9FD6",
+    primary: "rgba(255,255,255,0.40)",
+    elevated: "rgba(255,255,255,0.62)",
+    dock: "rgba(255,255,255,0.45)",
+    dialog: "rgba(255,255,255,0.92)",
+    border: "rgba(0,0,0,0.06)",
+    edge: "rgba(255,255,255,0.86)",
+    selection: "rgba(91,159,214,0.18)",
+  },
+  dark: {
+    tint: "#313848",
+    silver: "#EEF1F5",
+    primary: "rgba(255,255,255,0.06)",
+    elevated: "rgba(255,255,255,0.10)",
+    dock: "rgba(255,255,255,0.05)",
+    dialog: "rgba(18,22,32,0.94)",
+    border: "rgba(255,255,255,0.10)",
+    edge: "rgba(255,255,255,0.20)",
+    selection: "rgba(91,159,214,0.14)",
+  },
+} as const;
 export const motion = {
   press: 120,
   selection: 160,

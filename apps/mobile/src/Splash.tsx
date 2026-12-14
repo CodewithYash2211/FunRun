@@ -18,12 +18,14 @@ import {
   wordmarkLimePath,
   wordmarkWhitePath,
 } from "./splash-art";
-import { brandLime } from "./theme";
+import { useColors, useLightAppearance } from "./appearance";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const shieldWidth = 148;
 
 export function Splash() {
+  const c = useColors();
+  const accent = useLightAppearance() ? c.lime : c.secondary;
   const systemReduced = useReducedMotion();
   const { reduced } = useSession();
   const staticPose = systemReduced || reduced;
@@ -84,7 +86,7 @@ export function Splash() {
       style={[
         StyleSheet.absoluteFillObject,
         {
-          backgroundColor: "#07111F",
+          backgroundColor: c.ink,
           alignItems: "center",
           justifyContent: "center",
           zIndex: 100,
@@ -93,9 +95,9 @@ export function Splash() {
     >
       <View style={{ width: shieldWidth, aspectRatio: 494 / 523 }}>
         <Svg width="100%" height="100%" viewBox="0 0 494 523">
-          <Path d={shieldPath} fill={brandLime} fillRule="evenodd" />
+          <Path d={shieldPath} fill={c.ice} fillRule="evenodd" />
           {staticPose && (
-            <Path d={staticRunnerPath} fill="white" fillRule="evenodd" />
+            <Path d={staticRunnerPath} fill={accent} fillRule="evenodd" />
           )}
         </Svg>
         {!staticPose && (
@@ -103,16 +105,16 @@ export function Splash() {
             style={[{ position: "absolute", left: -11, top: -25 }, runner]}
           >
             <Svg width={24} height={27} viewBox="0 0 25 28">
-              <Circle cx={15.8} cy={4.4} r={3.3} fill="white" />
+              <Circle cx={15.8} cy={4.4} r={3.3} fill={accent} />
               <Path
                 d="M 14 9 L 11 16"
-                stroke="white"
+                stroke={accent}
                 strokeWidth={4}
                 strokeLinecap="round"
               />
               <AnimatedPath
                 animatedProps={limbs}
-                stroke="white"
+                stroke={accent}
                 fill="none"
                 strokeWidth={2.5}
                 strokeLinecap="round"
@@ -128,8 +130,8 @@ export function Splash() {
         style={{ marginTop: 5 }}
         viewBox="0 0 917 155"
       >
-        <Path d={wordmarkWhitePath} fill="white" fillRule="evenodd" />
-        <Path d={wordmarkLimePath} fill={brandLime} fillRule="evenodd" />
+        <Path d={wordmarkWhitePath} fill={c.ice} fillRule="evenodd" />
+        <Path d={wordmarkLimePath} fill={accent} fillRule="evenodd" />
       </Svg>
     </View>
   );

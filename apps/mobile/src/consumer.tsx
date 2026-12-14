@@ -10,20 +10,22 @@ import { useColors, useGlassColors } from "./appearance";
 import { useReduceMotion } from "./session";
 import { motion, tokens } from "./theme";
 import { Icon, Label, type IconName } from "./ui";
+import { GlassSheen } from "./GlassSheen";
 
 export function Surface({
   children,
   style,
 }: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  const gc = useGlassColors();
+  const { glassPrimary, glassBorder } = useGlassColors();
   return (
     <View
       style={[
         s.surface,
-        { backgroundColor: gc.glassPrimary, borderColor: gc.glassBorder },
+        { backgroundColor: glassPrimary, borderColor: glassBorder },
         style,
       ]}
     >
+      <GlassSheen radius={style?.borderRadius ?? tokens.radius.card} />
       {children}
     </View>
   );
@@ -216,13 +218,13 @@ function Segment({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: gc.glassElevated, borderRadius: 8 },
+          { backgroundColor: gc.glassAccent, borderRadius: 8 },
           style,
         ]}
       />
       <Label
         style={{
-          color: selected ? c.ice : c.secondary,
+          color: selected ? c.onAccent : c.secondary,
           fontSize: 12,
           lineHeight: 16,
           textAlign: "center",
@@ -265,7 +267,13 @@ export function Segmented<T extends string>({
 }
 
 const s = StyleSheet.create({
-  surface: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 10 },
+  surface: {
+    borderWidth: 1,
+    borderRadius: tokens.radius.card,
+    padding: 14,
+    gap: 10,
+    boxShadow: "0px 3px 9px rgba(18,24,24,0.12)",
+  },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontFamily: tokens.font.display, fontSize: 19, lineHeight: 25 },
   row: {

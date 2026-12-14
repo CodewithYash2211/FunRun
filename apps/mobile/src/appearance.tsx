@@ -1,22 +1,23 @@
 import React, { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
 import { usePreferences } from "./fitness/preferences";
-import { colors, glass } from "./theme";
+import { colors, glassPalette } from "./theme";
 
 export const lightColors: typeof colors = {
-  ink: "#ECF5FB",
-  navy: "#F6FAFD",
-  ice: "#142C3D",
-  lime: "#1B6089",
-  onAccent: "#FFFFFF",
+  ink: "#E5EFEF",
+  navy: "#FAFCFC",
+  ice: "#121818",
+  lime: "#285B68",
+  action: "#8BCDE1",
+  onAccent: "#121818",
   coral: "#A3352F",
   aqua: "#176C6B",
   violet: "#805720",
-  slate: "#475C69",
-  secondary: "#435969",
-  line: "#B9CFDD",
-  elevated: "#DFEEF8",
-  muted: "#506674",
+  slate: "#555E60",
+  secondary: "#555E60",
+  line: "#A3B7BA",
+  elevated: "#D8E8E9",
+  muted: "#555E60",
 };
 
 export const AppearanceContext = createContext(colors);
@@ -24,14 +25,15 @@ export const useColors = () => useContext(AppearanceContext);
 export const useLightAppearance = () => useColors() === lightColors;
 
 export function useGlassColors() {
-  const isLight = useLightAppearance();
-  const base = isLight ? "255,255,255" : "49,53,58";
+  const material = glassPalette[useLightAppearance() ? "light" : "dark"];
   return {
-    glassPrimary: `rgba(${base},${glass.primary})`,
-    glassElevated: `rgba(${base},${glass.elevated})`,
-    glassDock: `rgba(${base},${glass.dock})`,
-    glassBorder: isLight ? "rgba(79,123,148,0.22)" : "rgba(236,245,253,0.16)",
-    glassAccent: isLight ? "rgba(91,159,214,0.23)" : "rgba(171,211,240,0.20)",
+    glassPrimary: material.primary,
+    glassElevated: material.elevated,
+    glassDock: material.dock,
+    glassDialog: material.dialog,
+    glassBorder: material.border,
+    glassEdge: material.edge,
+    glassAccent: material.selection,
   };
 }
 

@@ -26,6 +26,7 @@ export function IconAction({
   icon: IconName;
   onPress: () => void;
 }) {
+  const gc = useGlassColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +39,22 @@ export function IconAction({
         alignItems: "center",
       }}
     >
-      <Icon name={icon} />
+      <View
+        pointerEvents="none"
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 17,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: gc.glassElevated,
+          borderWidth: 1,
+          borderColor: gc.glassBorder,
+          borderTopColor: gc.glassEdge,
+        }}
+      >
+        <Icon name={icon} />
+      </View>
     </Pressable>
   );
 }

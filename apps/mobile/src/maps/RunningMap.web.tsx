@@ -12,7 +12,8 @@ import {
 } from "./running-map-types";
 import { territoryFeatures } from "../conquest/geometry";
 import { usePreferences } from "../fitness/preferences";
-import { mapStyles } from "./styles";
+import { mapStyleForAppearance } from "./styles";
+import { useColors, useLightAppearance } from "../appearance";
 
 export default function RunningMap({
   lines = [],
@@ -25,7 +26,8 @@ export default function RunningMap({
   cameraTarget,
 }: MapProps) {
   const { prefs } = usePreferences();
-  const styleURL = mapStyles[prefs.style];
+  const c = useColors();
+  const styleURL = mapStyleForAppearance(prefs.style, useLightAppearance());
   const requestedStyle = useRef(styleURL);
   requestedStyle.current = styleURL;
   const appliedStyle = useRef("");
@@ -116,6 +118,12 @@ export default function RunningMap({
       instance.addSource("run", {
         type: "geojson",
         data: { type: "MultiLineString", coordinates: [] },
+      });
+      instance.addLayer({
+        id: "run-casing",
+        type: "line",
+        source: "run",
+        paint: { "line-color": "#FAFCFC", "line-width": 6 },
       });
       instance.addLayer({
         id: "run",
@@ -258,7 +266,7 @@ export default function RunningMap({
     };
   }, [last, status, historical]);
   return (
-    <View style={{ flex: 1, backgroundColor: "#EAEDE5", overflow: "hidden" }}>
+    <View style={{ flex: 1, backgroundColor: c.ink, overflow: "hidden" }}>
       <div
         ref={element}
         aria-label="Mapbox geographical map"
@@ -270,10 +278,10 @@ export default function RunningMap({
           style={{
             padding: 18,
             alignSelf: "flex-start",
-            backgroundColor: "#EAEDE5",
+            backgroundColor: c.ink,
           }}
         >
-          <Label style={{ color: "#07111F" }}>
+          <Label style={{ color: c.ice }}>
             {!token?.startsWith("pk.")
               ? "Map unavailable."
               : status === "loading"
@@ -285,7 +293,7 @@ export default function RunningMap({
               accessibilityRole="button"
               onPress={() => retry((i) => i + 1)}
             >
-              <Label style={{ color: "#07111F" }}>Retry map</Label>
+              <Label style={{ color: c.ice }}>Retry map</Label>
             </Pressable>
           )}
         </View>
@@ -304,10 +312,10 @@ export default function RunningMap({
             borderRadius: 8,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#07111F",
+            backgroundColor: c.navy,
           }}
         >
-          <Label style={{ fontSize: 14, color: "#EAF4FF" }}>N</Label>
+          <Label style={{ fontSize: 14, color: c.ice }}>N</Label>
         </Pressable>
       )}
       {limited && status === "ready" && (
@@ -318,10 +326,10 @@ export default function RunningMap({
             right: 56,
             top: 8,
             padding: 8,
-            backgroundColor: "#07111F",
+            backgroundColor: c.navy,
           }}
         >
-          <Label style={{ fontSize: 12, color: "#EAF4FF" }}>
+          <Label style={{ fontSize: 12, color: c.ice }}>
             Some map tiles are temporarily unavailable. Try another layer or
             retry.
           </Label>
@@ -329,7 +337,7 @@ export default function RunningMap({
             accessibilityRole="button"
             onPress={() => retry((i) => i + 1)}
           >
-            <Label style={{ color: "#EAF4FF" }}>Retry map tiles</Label>
+            <Label style={{ color: c.ice }}>Retry map tiles</Label>
           </Pressable>
         </View>
       )}

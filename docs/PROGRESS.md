@@ -258,3 +258,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - In progress. Owner custody of a verified encrypted offline key copy and physical verification of the transfer between Android installations.
 - Blocked. Production rollout awaits a supported bridge delivery, device acceptance and explicit approval. The proposed Supabase migration also awaits separate approval.
 - Planned. Verify physical GPS and rollback on the private signed candidate and repeat hosted authorization with disposable staging accounts. [Signing migration and Advisor report](TASK_014B_SIGNING_MIGRATION_REPORT.md)
+
+## Task 020A.1 glass material refinement
+
+- Implemented. Frosted aqua light surfaces, smoky silver dark surfaces, stronger sheet backings, a reflective six-destination dock with a circular GO control, and recolored original FunRun artwork. Default Mapbox streets follow app appearance. Explicit map layer choices retain their own styles.
+- Tested. Workspace TypeScript, ESLint and 41 focused mobile tests passed. Inspected 72 Playwright captures of the running app across six destinations, two themes, two isolated fixture states and 320, 360 and 390 px widths. Explore rendered live Mapbox tiles in all captures. Browser smoke checks covered Satellite persistence after changing appearance and Walk setup with isolated geolocation.
+- Planned. Verify native blur, safe areas, scroll performance and outdoor recording readability on Android. Android 12 and newer use the dock blur path. Older Android versions use the translucent fallback.

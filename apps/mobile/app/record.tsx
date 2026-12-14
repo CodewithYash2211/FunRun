@@ -424,7 +424,7 @@ export default function RecordActivity() {
           accessibilityViewIsModal
           accessibilityRole="alert"
           style={{
-            backgroundColor: gc.glassPrimary,
+            backgroundColor: gc.glassDialog,
             padding: 24,
             width: "100%",
             maxWidth: 420,
@@ -766,7 +766,7 @@ export default function RecordActivity() {
                 borderRadius: 46,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: c.lime,
+                backgroundColor: c.action,
                 opacity: pressed || busy ? 0.7 : 1,
               })}
             >
@@ -1174,7 +1174,7 @@ export default function RecordActivity() {
             backgroundColor: "rgba(0,0,0,.7)",
           }}
         >
-          <View style={{ backgroundColor: gc.glassElevated, padding: 18, borderRadius: 20 }}>
+          <View style={{ backgroundColor: gc.glassDialog, padding: 18, borderRadius: 20 }}>
             <Heading>Delete local activity?</Heading>
             <Label>
               This removes the saved activity from this device. Confirmed

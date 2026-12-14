@@ -1,5 +1,12 @@
-import React, { useEffect } from "react";
-import { Pressable, View, StyleSheet, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef } from "react";
+import {
+  Platform,
+  Pressable,
+  View,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+import { BlurTargetView, BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import Animated, {
@@ -10,7 +17,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { Icon, FilledIcon, Label, type IconName } from "./ui";
 import { motion, tokens } from "./theme";
-import { useColors, useGlassColors } from "./appearance";
+import { useColors, useGlassColors, useLightAppearance } from "./appearance";
+import { GlassSheen } from "./GlassSheen";
 import { useSession } from "./session";
 
 const destinations: { name: string; label: string; icon: IconName }[] = [
@@ -90,6 +98,15 @@ function DockItem({
           ]}
         />
         <View style={styles.iconRow}>
+          {isGo && (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.goRing,
+                { borderColor: selected ? c.onAccent : gc.glassEdge },
+              ]}
+            />
+          )}
           <Animated.View style={outlineStyle}>
             <Icon
               name={icon}
@@ -98,14 +115,14 @@ function DockItem({
             />
           </Animated.View>
           <Animated.View style={[styles.filledIcon, pillStyle]}>
-            <FilledIcon name={icon} color={c.lime} size={ICON_SIZE} />
+            <FilledIcon name={icon} color={c.onAccent} size={ICON_SIZE} />
           </Animated.View>
         </View>
         <Label
           style={[
             styles.label,
             {
-              color: selected || isGo ? c.lime : c.secondary,
+              color: selected ? c.onAccent : isGo ? c.lime : c.secondary,
               fontFamily:
                 selected || isGo ? tokens.font.strong : tokens.font.body,
             },
@@ -121,6 +138,10 @@ function DockItem({
 export function Dock({ state, navigation }: BottomTabBarProps) {
   const c = useColors();
   const gc = useGlassColors();
+  const light = useLightAppearance();
+  const target = useRef<View>(null);
+  const blur = Platform.OS !== "android" || Number(Platform.Version) >= 31;
+  const Backdrop = blur ? BlurTargetView : View;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { pulse, reduced } = useSession();
@@ -136,42 +157,68 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
         },
       ]}
     >
-      <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
-        <View style={[styles.dock]}>
-          <View style={[styles.dockBg, { backgroundColor: gc.glassDock }]}>
-            <View
-              style={[styles.dockBorder, { borderColor: gc.glassBorder }]}
+      <View style={styles.dockShadow}>
+        <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
+          <Backdrop
+            ref={target}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          >
+            <GlassSheen radius={tokens.radius.capsule} diffused />
+          </Backdrop>
+          {blur && (
+            <BlurView
+              testID="dock-backdrop-blur"
+              style={StyleSheet.absoluteFill}
+              blurTarget={target}
+              blurMethod="dimezisBlurViewSdk31Plus"
+              tint={light ? "light" : "default"}
+              intensity={24}
+              pointerEvents="none"
             />
+          )}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.dockBg,
+              { backgroundColor: gc.glassDock, borderColor: gc.glassBorder },
+            ]}
+          >
+            <GlassSheen radius={tokens.radius.capsule} />
           </View>
-          {destinations.map((item) => {
-            const selected = active === item.name;
-            const isGo = item.name === "go";
-            return (
-              <DockItem
-                key={item.name}
-                icon={item.icon}
-                label={item.label}
-                selected={selected}
-                isGo={isGo}
-                reduced={reduced}
-                onPress={() => {
-                  const route = state.routes.find((r) => r.name === item.name);
-                  if (!route) return;
-                  if (
-                    !navigation.emit({
-                      type: "tabPress",
-                      target: route.key,
-                      canPreventDefault: true,
-                    }).defaultPrevented
-                  ) {
-                    if (selected) return;
-                    pulse();
-                    navigation.navigate(item.name);
-                  }
-                }}
-              />
-            );
-          })}
+          <View style={styles.dock}>
+            {destinations.map((item) => {
+              const selected = active === item.name;
+              const isGo = item.name === "go";
+              return (
+                <DockItem
+                  key={item.name}
+                  icon={item.icon}
+                  label={item.label}
+                  selected={selected}
+                  isGo={isGo}
+                  reduced={reduced}
+                  onPress={() => {
+                    const route = state.routes.find(
+                      (r) => r.name === item.name,
+                    );
+                    if (!route) return;
+                    if (
+                      !navigation.emit({
+                        type: "tabPress",
+                        target: route.key,
+                        canPreventDefault: true,
+                      }).defaultPrevented
+                    ) {
+                      if (selected) return;
+                      pulse();
+                      navigation.navigate(item.name);
+                    }
+                  }}
+                />
+              );
+            })}
+          </View>
         </View>
       </View>
     </View>
@@ -186,6 +233,10 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.capsule,
     overflow: "hidden",
   },
+  dockShadow: {
+    borderRadius: tokens.radius.capsule,
+    boxShadow: "0px 5px 13px rgba(18,24,24,0.24)",
+  },
   dock: {
     flexDirection: "row",
     alignItems: "center",
@@ -197,10 +248,6 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   dockBg: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: tokens.radius.capsule,
-  },
-  dockBorder: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: tokens.radius.capsule,
     borderWidth: StyleSheet.hairlineWidth * 2,
@@ -238,6 +285,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     alignItems: "center",
     justifyContent: "center",
+  },
+  goRing: {
+    position: "absolute",
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
   },
   label: {
     fontSize: 10,
