@@ -63,6 +63,7 @@ export const glassPalette = {
     lens: "rgba(250,252,252,0.44)",
     elevated: "rgba(250,252,252,0.64)",
     dock: "rgba(250,252,252,0.32)",
+    androidDock: "rgba(250,252,252,0.62)",
     dialog: "rgba(250,252,252,0.95)",
     border: "rgba(92,121,126,0.19)",
     edge: "rgba(255,255,255,0.87)",

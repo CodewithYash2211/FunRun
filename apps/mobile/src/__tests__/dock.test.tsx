@@ -1,15 +1,18 @@
 import React from "react";
+import { Platform } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Dock } from "../Dock";
 import { SessionProvider } from "../session";
+import { AppearanceContext, lightColors } from "../appearance";
+import { colors } from "../theme";
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 24 }),
 }));
 jest.mock("expo-haptics", () => ({ selectionAsync: () => Promise.resolve() }));
 
-function renderDock(defaultPrevented = false, index = 0) {
+function renderDock(defaultPrevented = false, index = 0, light = false) {
   const navigate = jest.fn();
   const emit = jest.fn(() => ({ type: "tabPress", defaultPrevented }));
   const props = {
@@ -24,13 +27,31 @@ function renderDock(defaultPrevented = false, index = 0) {
   } as unknown as BottomTabBarProps;
   const view = render(
     <SessionProvider>
-      <Dock {...props} />
+      <AppearanceContext.Provider value={light ? lightColors : colors}>
+        <Dock {...props} />
+      </AppearanceContext.Provider>
     </SessionProvider>,
   );
   return { ...view, navigate };
 }
 
 describe("Dock", () => {
+  test("uses frost without native blur for light Android while retaining dark blur", () => {
+    const os = jest.replaceProperty(Platform, "OS", "android");
+    const sdk = jest.spyOn(Platform, "Version", "get").mockReturnValue(35);
+    try {
+      const light = renderDock(false, 3, true);
+      expect(light.queryByTestId("dock-backdrop-blur")).toBeNull();
+      expect(light.getByRole("tab", { name: "GO", selected: true })).toBeTruthy();
+      light.unmount();
+      const dark = renderDock();
+      expect(dark.getByTestId("dock-backdrop-blur")).toBeTruthy();
+    } finally {
+      sdk.mockRestore();
+      os.restore();
+    }
+  });
+
   test("renders six tab destinations", () => {
     const view = renderDock();
     expect(view.getByRole("tab", { name: "Home" })).toBeTruthy();

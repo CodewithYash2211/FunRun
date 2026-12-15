@@ -295,3 +295,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Tested. TypeScript, ESLint, 132 mobile tests, six API tests, a real SQLite compatible-upgrade regression and a browser history walkthrough passed. Gradle built the dedicated-signed ARM64 rc.5 with OTA disabled. Artifact verification matched all 21 earlier APK checksums.
 - Blocked. ADB did not detect the owner’s device, so its installed version and the status of its previous activity rows remain unknown.
 - Planned. Check retained activity on a compatible Android upgrade, complete the public signing transition rehearsal and GPS calibration on staging, then revisit a signed OTA runtime with separate owner approval. [Task 020E release readiness](TASK_020E_RELEASE_READINESS.md)
+
+## Task 020F Android light dock
+
+- Implemented. The Android light dock now blends a frosted white film with the existing icy background and a soft aqua reflection. It avoids the Android blur buffer, which used the native window background underneath the translucent dock layers.
+- Tested. Workspace TypeScript, ESLint, and all 11 dock and navigation tests passed. The new regression covers light and dark Android dock rendering paths.
+- Planned. Confirm the corrected finish on Android in the consolidated release build.

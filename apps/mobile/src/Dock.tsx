@@ -16,7 +16,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Icon, Label, type IconName } from "./ui";
-import { motion, tokens } from "./theme";
+import { glassPalette, motion, tokens } from "./theme";
 import { useColors, useGlassColors, useLightAppearance } from "./appearance";
 import { GlassSheen } from "./GlassSheen";
 import { useSession } from "./session";
@@ -135,7 +135,12 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
   const gc = useGlassColors();
   const light = useLightAppearance();
   const target = useRef<View>(null);
-  const blur = Platform.OS !== "android" || Number(Platform.Version) >= 31;
+  // Android clears the blur buffer with the window drawable. Keep the light
+  // dock's translucent finish independent of that native backdrop.
+  const androidFrost = Platform.OS === "android" && light;
+  const blur = !androidFrost &&
+    (Platform.OS !== "android" || Number(Platform.Version) >= 31);
+  const dockTint = androidFrost ? glassPalette.light.androidDock : gc.glassDock;
   const Backdrop = blur ? BlurTargetView : View;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -159,7 +164,10 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           >
-            <GlassSheen radius={tokens.radius.capsule} variant="dock" />
+            <GlassSheen
+              radius={tokens.radius.capsule}
+              variant={androidFrost ? "ambient" : "dock"}
+            />
           </Backdrop>
           {blur && (
             <BlurView
@@ -172,7 +180,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
               pointerEvents="none"
             />
           )}
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: gc.glassDock }]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: dockTint }]} />
           <View style={styles.dock}>
             {destinations.map((item) => {
               const selected = active === item.name;
