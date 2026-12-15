@@ -34,7 +34,7 @@ import {
   insidePreview,
   type TerritoryOverlay,
 } from "../src/conquest/geometry";
-import { change, draft, history, writeSaved } from "../src/running/storage";
+import { change, draft, readActivityHistory, writeSaved } from "../src/running/storage";
 import { holdActivityAction } from "../src/running/restart-guard";
 import { useAuth } from "../src/auth";
 import { useSession } from "../src/session";
@@ -186,7 +186,8 @@ export default function RecordActivity() {
     setError("");
     (async () => {
       if (saved) {
-        const item = (await history()).find(
+        const { activities } = await readActivityHistory();
+        const item = activities.find(
           (v) => v.id === saved && canReadActivity(v, owner, fromArchive),
         );
         if (live) {

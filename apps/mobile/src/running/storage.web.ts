@@ -42,6 +42,10 @@ export async function history(): Promise<Activity[]> {
     .sort((a, b) => b.started - a.started);
 }
 
+export async function readActivityHistory() {
+  return { activities: await history(), incomplete: false };
+}
+
 export async function insertRestored(activities: Activity[]) {
   const db = await database();
   return new Promise<number>((resolve, reject) => {

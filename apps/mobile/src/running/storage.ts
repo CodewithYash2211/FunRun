@@ -5,6 +5,9 @@ export async function draft(): Promise<Activity | null> {
 export async function history(): Promise<Activity[]> {
   return [];
 }
+export async function readActivityHistory() {
+  return { activities: await history(), incomplete: false };
+}
 export async function insertRestored(_activities: Activity[]): Promise<number> {
   throw Error("Activity storage is unavailable.");
 }

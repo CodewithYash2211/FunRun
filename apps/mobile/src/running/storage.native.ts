@@ -21,14 +21,45 @@ export async function draft() {
   );
   return row ? (JSON.parse(row.data) as Activity) : null;
 }
+async function savedRows() {
+  return (await db()).getAllAsync<{ data: string }>(
+    "SELECT data FROM activities WHERE status = 'saved' ORDER BY id DESC",
+  );
+}
+
 export async function history() {
-  return (
-    await (
-      await db()
-    ).getAllAsync<{ data: string }>(
-      "SELECT data FROM activities WHERE status = 'saved' ORDER BY id DESC",
-    )
-  ).map((row) => JSON.parse(row.data) as Activity);
+  return (await savedRows()).map((row) => JSON.parse(row.data) as Activity);
+}
+
+export async function readActivityHistory() {
+  const activities: Activity[] = [];
+  let incomplete = false;
+  for (const row of await savedRows()) {
+    try {
+      const activity = JSON.parse(row.data) as Activity | null;
+      if (
+        !activity ||
+        activity.status !== "saved" ||
+        typeof activity.id !== "string" ||
+        !Number.isFinite(activity.started) ||
+        (activity.mode !== "Run" && activity.mode !== "Walk") ||
+        !Array.isArray(activity.segments) ||
+        !activity.segments.every(
+          (segment) =>
+            Array.isArray(segment?.points) &&
+            segment.points.every((point) => point && typeof point === "object"),
+        )
+      ) {
+        incomplete = true;
+        continue;
+      }
+      activities.push(activity);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      incomplete = true;
+    }
+  }
+  return { activities, incomplete };
 }
 let queue: Promise<unknown> = Promise.resolve();
 

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useAuth } from "../auth";
-import { history } from "../running/storage";
+import { readActivityHistory } from "../running/storage";
 import { activityFacts, type Fact } from "./model";
 
 export function useFitness(archive = false) {
@@ -12,15 +12,20 @@ export function useFitness(archive = false) {
     key: string;
     facts: Fact[];
     error?: boolean;
+    incomplete?: boolean;
   }>();
   useFocusEffect(
     useCallback(() => {
       if (loading || (archive && owner !== null)) return;
       let live = true;
-      void history()
-        .then((items) => {
+      void readActivityHistory()
+        .then(({ activities, incomplete }) => {
           if (live)
-            setView({ key, facts: activityFacts(items, owner, archive) });
+            setView({
+              key,
+              facts: activityFacts(activities, owner, archive),
+              incomplete,
+            });
         })
         .catch(() => {
           if (live) setView({ key, facts: [], error: true });
@@ -30,10 +35,12 @@ export function useFitness(archive = false) {
       };
     }, [owner, loading, key, archive]),
   );
+  const current = !loading && view?.key === key ? view : undefined;
   return {
     owner,
-    facts: view?.key === key ? view.facts : [],
-    loaded: view?.key === key && !loading,
-    error: view?.key === key && view.error,
+    facts: current?.facts ?? [],
+    loaded: !!current,
+    error: current?.error ?? false,
+    incomplete: current?.incomplete ?? false,
   };
 }

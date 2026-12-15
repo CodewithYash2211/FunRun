@@ -20,7 +20,7 @@ import { useSocial } from "../../src/social/context";
 export default function You() {
   const { demo } = useSession();
   const profile = useProfile();
-  const { owner, facts, loaded } = useFitness();
+  const { owner, facts, loaded, error, incomplete } = useFitness();
   const {
     prefs: { units },
   } = usePreferences();
@@ -85,7 +85,7 @@ export default function You() {
           </View>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {loaded && (
+          {loaded && !error && (!incomplete || facts.length > 0) && (
             <>
               <Metric value={String(all.count)} label="Activities" />
               <Metric
@@ -96,6 +96,13 @@ export default function You() {
             </>
           )}
         </View>
+        {(error || incomplete) && (
+          <Label>
+            {error
+              ? "Activity totals are unavailable."
+              : "Some saved activities couldn’t be read. Totals may be incomplete."}
+          </Label>
+        )}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {social && (
             <CompactAction
@@ -131,7 +138,9 @@ export default function You() {
           {facts.slice(0, 6).map((item) => (
             <ActivityRow key={item.a.id} item={item} units={units} />
           ))}
-          {loaded && !facts.length && <Label>No saved activities yet.</Label>}
+          {loaded && !error && !incomplete && !facts.length && (
+            <Label>No saved activities for this profile on this device.</Label>
+          )}
           <Button
             secondary
             label="View activity history"
@@ -139,14 +148,17 @@ export default function You() {
           />
         </>
       )}
-      {tab === "Stats" && (
-        <Analytics
-          facts={facts}
-          units={units}
-          largest={social?.competitive.largest ?? undefined}
-          goalsAvailable={!demo}
-        />
-      )}
+      {tab === "Stats" &&
+        (error || (incomplete && !facts.length) ? (
+          <Notice icon="info" title="Local statistics are unavailable" />
+        ) : (
+          <Analytics
+            facts={facts}
+            units={units}
+            largest={social?.competitive.largest ?? undefined}
+            goalsAvailable={!demo}
+          />
+        ))}
       {tab === "Territories" &&
         (home ? (
           <TerritoryCollection home={home} />

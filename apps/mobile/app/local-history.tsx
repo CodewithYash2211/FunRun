@@ -20,7 +20,7 @@ export default function LocalHistory() {
     date?: string;
   }>();
   const archive = legacy === "yes";
-  const { facts, loaded, error, owner } = useFitness(archive);
+  const { facts, loaded, error, incomplete, owner } = useFitness(archive);
   const {
     prefs: { units },
   } = usePreferences();
@@ -129,15 +129,20 @@ export default function LocalHistory() {
                 />
               </>
             )}
+            {incomplete && (
+              <Label>Some saved activities couldn’t be read. Their records are still on this device.</Label>
+            )}
             {error ? (
               <Label>Could not load activities.</Label>
             ) : !loaded ? (
               <Label>Loading activities…</Label>
-            ) : !filtered.length ? (
+            ) : !filtered.length && incomplete && !facts.length ? null : !filtered.length ? (
               <Label>
                 {facts.length
                   ? "No activities match these filters."
-                  : "Your saved activities will appear here."}
+                  : archive
+                    ? "There are no older unassigned activities in this archive."
+                    : "No activities were saved for this profile on this device."}
               </Label>
             ) : (
               filtered.slice(0, limit).map((item) => {
@@ -161,6 +166,13 @@ export default function LocalHistory() {
                   />
                 );
               })
+            )}
+            {loaded && !archive && !error && !incomplete && owner && !facts.length && (
+              <Label>
+                Open history on the device and account that recorded the activity.
+                Guest recordings are in guest history. Older recordings without
+                an account are in the guest device archive.
+              </Label>
             )}
             {filtered.length > limit && (
               <Button

@@ -25,7 +25,7 @@ import { clock } from "../../src/running/model";
 
 export default function Home() {
   const c = useColors();
-  const { facts, loaded, error, owner } = useFitness();
+  const { facts, loaded, error, incomplete, owner } = useFitness();
   const {
     prefs: { units },
   } = usePreferences();
@@ -41,7 +41,7 @@ export default function Home() {
   const defense = home?.challenges.find(
     (t) => t.mine && t.state === "contested",
   );
-  const available = loaded && !error;
+  const available = loaded && !error && (!incomplete || facts.length > 0);
   const textStyle = { color: c.secondary, fontSize: 13, lineHeight: 19 };
   const headingStyle = styles.sectionTitle;
 
@@ -97,10 +97,13 @@ export default function Home() {
           <Bars values={week.series} units={units} />
         ) : (
           <Label style={textStyle}>
-            {error
+            {error || incomplete
               ? "Activity totals couldn’t be loaded."
               : "Loading your activity…"}
           </Label>
+        )}
+        {available && incomplete && (
+          <Label style={textStyle}>Some saved activities couldn’t be read.</Label>
         )}
         <View style={styles.metrics}>
           {[
