@@ -287,4 +287,11 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 
 - Implemented. Arena Rankings now features first place, pairs second and third, and groups the remaining ranks in a table with a distinct signed-in row. Shared frosted surfaces, circular controls, and dock finish follow the light and dark material references.
 - Tested. TypeScript, ESLint, and 37 focused tests passed. Playwright captured both appearances at 320 and 390 px and checked ranking order, zero to two entries, profile-link visibility, and live Mapbox rendering.
-- Blocked. The next private Android build awaits owner approval of the screenshots. Native appearance remains unverified.
+- Approved. The visual review passed owner approval and was committed for Task 020E. Native appearance remains unverified.
+
+## Task 020E activity stability and private release readiness
+
+- Implemented. Saved history and details keep readable entries available when a row cannot be decoded. History and profile totals now distinguish incomplete storage from a confirmed empty account. The SQLite filename, schema, signing identity and ownership rules stay in place.
+- Tested. TypeScript, ESLint, 132 mobile tests, six API tests, a real SQLite compatible-upgrade regression and a browser history walkthrough passed. Gradle built the dedicated-signed ARM64 rc.5 with OTA disabled. Artifact verification matched all 21 earlier APK checksums.
+- Blocked. ADB did not detect the owner’s device, so its installed version and the status of its previous activity rows remain unknown.
+- Planned. Check retained activity on a compatible Android upgrade, complete the public signing transition rehearsal and GPS calibration on staging, then revisit a signed OTA runtime with separate owner approval. [Task 020E release readiness](TASK_020E_RELEASE_READINESS.md)
