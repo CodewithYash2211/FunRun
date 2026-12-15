@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useSharedValue,
@@ -11,7 +11,6 @@ import { useColors, useGlassColors } from "../appearance";
 import { useReduceMotion } from "../session";
 import { Icon, Label } from "../ui";
 import { tokens } from "../theme";
-import { GlassSheen } from "../GlassSheen";
 import type { Mode } from "./model";
 
 export function WorkoutModes({
@@ -33,21 +32,22 @@ export function WorkoutModes({
           onPress={() => onChange(mode)}
           style={({ pressed }) => ({
             flex: 1,
-            minHeight: 50,
+            minHeight: tokens.touch,
+            paddingHorizontal: 8,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 7,
             borderRadius: 11,
-            borderWidth: 1,
-            borderColor: mode === value ? c.lime : gc.glassBorder,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: mode === value ? c.action : gc.glassBorder,
             backgroundColor: mode === value ? c.action : pressed ? c.elevated : gc.glassElevated,
           })}
         >
-          {mode !== value && <GlassSheen radius={11} />}
           <Icon
             name={mode === "Run" ? "run" : "walk"}
             color={mode === value ? c.onAccent : c.secondary}
+            size={20}
           />
           <Label style={{ fontFamily: tokens.font.strong, color: mode === value ? c.onAccent : c.ice }}>{mode}</Label>
         </Pressable>

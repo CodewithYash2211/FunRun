@@ -55,7 +55,7 @@ const config: ExpoConfig = {
   slug: brand.slug,
   owner: "yashvaidya",
   scheme: brand.scheme,
-  version: integratedCandidate ? "1.0.3-rc.3" : "1.0.2",
+  version: integratedCandidate ? "1.0.3-rc.4" : "1.0.2",
   // Bump the runtime and rebuild whenever the native contract changes.
   runtimeVersion: "1.0.3-native.1",
   updates: {
@@ -111,7 +111,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
   android: {
     package: "com.funrun.mobile",
-    versionCode: integratedCandidate ? 6 : signedCandidate ? 3 : 2,
+    versionCode: integratedCandidate ? 7 : signedCandidate ? 3 : 2,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: "../../assets/branding/funrun-adaptive-foreground.png",

@@ -16,14 +16,14 @@ export function Surface({
   children,
   style,
 }: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  const { glassPrimary, glassBorder, glassCardShadow } = useGlassColors();
+  const { glassPrimary, glassEdge, glassCardShadow } = useGlassColors();
   return (
     <View
       style={[
         s.surface,
         {
           backgroundColor: glassPrimary,
-          borderColor: glassBorder,
+          borderColor: glassEdge,
           boxShadow: glassCardShadow,
         },
         style,
@@ -272,7 +272,7 @@ export function Segmented<T extends string>({
 
 const s = StyleSheet.create({
   surface: {
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: tokens.radius.card,
     padding: 14,
     gap: 10,

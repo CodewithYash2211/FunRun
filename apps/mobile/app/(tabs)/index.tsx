@@ -101,7 +101,7 @@ export default function Home() {
               : "Loading your activity…"}
           </Label>
         )}
-        <View style={[styles.metrics, { borderColor: c.line }]}>
+        <View style={styles.metrics}>
           {[
             [
               "Moving time",
@@ -128,17 +128,24 @@ export default function Home() {
         </View>
       </Surface>
       {available && !facts.length && (
-        <View style={[styles.firstRun, { borderColor: c.lime }]}>
+        <View style={styles.firstRun}>
           <Label accessibilityRole="header" style={headingStyle}>
             Your first run starts here
           </Label>
           <Label style={textStyle}>Record an outdoor run or walk.</Label>
-          <View style={{ alignSelf: "flex-start" }}>
-            <CompactAction
-              label="Start Run"
-              onPress={() => router.navigate("/(tabs)/go")}
-            />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate("/(tabs)/go")}
+            style={({ pressed }) => [
+              styles.firstRunAction,
+              { backgroundColor: c.action, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <Label style={{ color: c.onAccent, fontFamily: tokens.font.strong }}>
+              Start Run
+            </Label>
+            <Icon name="arrow" color={c.onAccent} size={16} />
+          </Pressable>
         </View>
       )}
 
@@ -284,8 +291,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   metrics: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 8,
+    paddingTop: 4,
     flexDirection: "row",
     gap: 8,
   },
@@ -305,9 +311,17 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   firstRun: {
-    borderLeftWidth: 2,
-    paddingLeft: 12,
-    gap: 2,
+    gap: 4,
+  },
+  firstRunAction: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    marginTop: 4,
+    paddingHorizontal: 14,
+    borderRadius: tokens.radius.button,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   sectionTitle: {
     fontFamily: tokens.font.display,

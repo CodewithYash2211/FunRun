@@ -15,7 +15,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { Icon, FilledIcon, Label, type IconName } from "./ui";
+import { Icon, Label, type IconName } from "./ui";
 import { motion, tokens } from "./theme";
 import { useColors, useGlassColors, useLightAppearance } from "./appearance";
 import { GlassSheen } from "./GlassSheen";
@@ -68,10 +68,6 @@ function DockItem({
   const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const outlineStyle = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value,
-  }));
-
   const pillStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [
@@ -107,24 +103,13 @@ function DockItem({
                 width: lensRadius * 2,
                 height: lensRadius * 2,
                 borderRadius: lensRadius,
-                backgroundColor: selected ? c.action : gc.glassElevated,
+                backgroundColor: selected ? "transparent" : gc.glassElevated,
                 borderColor: isGo ? gc.glassEdge : gc.glassBorder,
-                boxShadow: gc.glassControlShadow,
               },
             ]}
           >
-            <GlassSheen radius={lensRadius} variant="lens" />
+            <Icon name={icon} color={selected ? c.onAccent : c.ice} size={ICON_SIZE} />
           </View>
-          <Animated.View style={outlineStyle}>
-            <Icon
-              name={icon}
-              color={c.ice}
-              size={ICON_SIZE}
-            />
-          </Animated.View>
-          <Animated.View style={[styles.filledIcon, pillStyle]}>
-            <FilledIcon name={icon} color={c.onAccent} size={ICON_SIZE} />
-          </Animated.View>
         </View>
         <Label
           style={[
@@ -166,13 +151,13 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
       ]}
     >
       <View style={{ borderRadius: tokens.radius.capsule, boxShadow: gc.glassDockShadow }}>
-        <View style={[styles.dockShell, { backgroundColor: c.ink }]}>
+        <View style={[styles.dockShell, { backgroundColor: c.ink, borderColor: gc.glassEdge }]}>
           <Backdrop
             ref={target}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           >
-            <GlassSheen radius={tokens.radius.capsule} variant="backdrop" />
+            <GlassSheen radius={tokens.radius.capsule} backdrop />
           </Backdrop>
           {blur && (
             <BlurView
@@ -185,15 +170,7 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
               pointerEvents="none"
             />
           )}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.dockBg,
-              { backgroundColor: gc.glassDock, borderColor: gc.glassBorder },
-            ]}
-          >
-            <GlassSheen radius={tokens.radius.capsule} variant="dock" />
-          </View>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: gc.glassDock }]} />
           <View style={styles.dock}>
             {destinations.map((item) => {
               const selected = active === item.name;
@@ -239,6 +216,7 @@ const styles = StyleSheet.create({
   },
   dockShell: {
     borderRadius: tokens.radius.capsule,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
   dock: {
@@ -250,11 +228,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     minHeight: 60,
     position: "relative",
-  },
-  dockBg: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: tokens.radius.capsule,
-    borderWidth: StyleSheet.hairlineWidth * 2,
   },
   itemPress: {
     flex: 1,
@@ -285,14 +258,11 @@ const styles = StyleSheet.create({
     width: ICON_SIZE,
     height: ICON_SIZE,
   },
-  filledIcon: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   lens: {
     position: "absolute",
     borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
   },
   label: {
     fontSize: 10,

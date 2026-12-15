@@ -4,6 +4,7 @@ import { PhotoViewer } from "./PhotoViewer";
 import {
   Image,
   Pressable,
+  StyleSheet,
   TextInput,
   View,
   type TextInputProps,
@@ -12,7 +13,6 @@ import { router } from "expo-router";
 import { Label, Icon, useUiStyles, type IconName } from "../ui";
 
 import { useColors, useGlassColors } from "../appearance";
-import { GlassSheen } from "../GlassSheen";
 import { RouteInk } from "../running/RouteInk";
 import { statistics } from "../running/model";
 import { distanceLabel, paceLabel, type Fact, type Units } from "./model";
@@ -49,12 +49,10 @@ export function IconAction({
           justifyContent: "center",
           alignItems: "center",
           backgroundColor: gc.glassElevated,
-          borderWidth: 1,
+          borderWidth: StyleSheet.hairlineWidth,
           borderColor: gc.glassBorder,
-          boxShadow: gc.glassControlShadow,
         }}
       >
-        <GlassSheen radius={17} variant="lens" />
         <Icon name={icon} />
       </View>
     </Pressable>
@@ -339,7 +337,7 @@ export function Bars({
         flexDirection: "row",
         alignItems: "flex-end",
         gap: 3,
-        minHeight: 72,
+        minHeight: values.some(({ value }) => value > 0) ? 72 : 28,
       }}
     >
       {values.map((v, i) => (

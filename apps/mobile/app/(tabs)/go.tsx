@@ -37,9 +37,7 @@ export default function Go() {
       <Page title="GO" compact>
         <Surface
           style={{
-            padding: 20,
-            borderTopWidth: 3,
-            borderTopColor: c.lime,
+            padding: 18,
             gap: 12,
           }}
         >
@@ -49,8 +47,8 @@ export default function Go() {
           <Label
             style={{
               fontFamily: tokens.font.display,
-              fontSize: 34,
-              lineHeight: 39,
+              fontSize: 30,
+              lineHeight: 35,
             }}
           >
             Make today count.
@@ -64,6 +62,7 @@ export default function Go() {
           />
           <Button
             label="Set up a run or walk"
+            style={{ minHeight: tokens.touch, paddingVertical: 12, marginVertical: 0 }}
             onPress={() =>
               router.push({ pathname: "/record", params: { workout: mode } })
             }

@@ -276,3 +276,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Implemented. Built FunRun 1.0.3-rc.3, version code 6, for ARM64 with dedicated release signing and OTA disabled. All 27 native libraries match rc.2, and runtime `1.0.3-native.1` is unchanged. The APK is stored in the owner's private candidate directory.
 - Tested. Workspace TypeScript, ESLint, API build, 131 mobile tests, six API tests, isolated PostGIS regression, and Gradle release assembly with Android lint passed. APK verification confirmed the signer, 16 KB ZIP alignment, Hermes bundle, Task 020A.2 artwork and theme markers, public service configuration, and unchanged hashes for 19 earlier APKs. Read-only Supabase and Mapbox probes returned the expected responses.
 - Planned. On a spare ARM64 device, upgrade the dedicated-signature rc.2 and check activity retention, then verify cold launch, both themes and the dock, GPS and screen-off recording, and native story sharing. ADB reported no attached device during this build.
+
+## Task 020C glass finish and private Android candidate
+
+- Implemented. Simplified shared glass to one soft tint and a thin edge, retained the six-tab dock and its selection animation, matched the Run and Walk icon strokes, compacted the empty weekly chart, and refined the Home and GO actions.
+- Tested. TypeScript, ESLint, 39 focused tests, and Gradle release assembly with Android lint passed. Reviewed Playwright fixtures at 320 and 390 px in both themes. Verified the private ARM64 rc.4 APK, version code 7, with the dedicated signer, runtime `1.0.3-native.1`, OTA disabled, and all 20 earlier APK hashes intact.
+- Planned. Verify the finish and in-place data retention on an Android device with the dedicated-signed rc.3 installed. ADB reported no attached device.
