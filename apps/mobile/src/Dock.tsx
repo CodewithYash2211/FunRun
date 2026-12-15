@@ -103,11 +103,13 @@ function DockItem({
                 width: lensRadius * 2,
                 height: lensRadius * 2,
                 borderRadius: lensRadius,
-                backgroundColor: selected ? "transparent" : gc.glassElevated,
-                borderColor: isGo ? gc.glassEdge : gc.glassBorder,
+                backgroundColor: selected ? "transparent" : gc.glassLens,
+                borderColor: gc.glassBorder,
+                borderTopColor: gc.glassEdge,
               },
             ]}
           >
+            {!selected && <GlassSheen radius={lensRadius} variant="lens" />}
             <Icon name={icon} color={selected ? c.onAccent : c.ice} size={ICON_SIZE} />
           </View>
         </View>
@@ -151,13 +153,13 @@ export function Dock({ state, navigation }: BottomTabBarProps) {
       ]}
     >
       <View style={{ borderRadius: tokens.radius.capsule, boxShadow: gc.glassDockShadow }}>
-        <View style={[styles.dockShell, { backgroundColor: c.ink, borderColor: gc.glassEdge }]}>
+        <View style={[styles.dockShell, { backgroundColor: c.ink, borderColor: gc.glassBorder, borderTopColor: gc.glassEdge }]}>
           <Backdrop
             ref={target}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           >
-            <GlassSheen radius={tokens.radius.capsule} backdrop />
+            <GlassSheen radius={tokens.radius.capsule} variant="dock" />
           </Backdrop>
           {blur && (
             <BlurView

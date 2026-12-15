@@ -3,18 +3,15 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import type { GameHome, GameTerritory } from "@funrun/shared";
-import { useColors, useGlassColors } from "../appearance";
+import { useColors } from "../appearance";
 import { Notice, Row, SectionTitle, Surface } from "../consumer";
 import { Label, Icon } from "../ui";
 import { tokens } from "../theme";
-import { Avatar } from "../fitness/ui";
 import { distanceLabel } from "../fitness/model";
 import { usePreferences } from "../fitness/preferences";
 import { useConquest } from "./context";
 import { formatArea, territoryColors, territoryOutline } from "./geometry";
 import { DefenseCountdown } from "./ui";
-import { useSocial } from "../social/context";
-import { openAthlete } from "../social/presentation";
 
 const eventNames = {
   claimed: "Territory captured or expanded",
@@ -145,7 +142,7 @@ export function TerritoryCollection({
   } = usePreferences();
   return (
     <>
-      <Surface style={{ padding: 18 }}>
+      <Surface raised style={{ padding: 18 }}>
         <Label style={{ fontSize: 12, color: c.secondary }}>Area owned</Label>
         <Label
           style={{
@@ -231,164 +228,5 @@ export function TerritoryCollection({
         </>
       )}
     </>
-  );
-}
-
-export function TerritoryRankings({
-  entries,
-}: {
-  entries: GameHome["leaderboard"];
-}) {
-  const c = useColors();
-  const gc = useGlassColors();
-  const {
-    prefs: { units },
-  } = usePreferences();
-  const mine = entries.find((row) => row.mine);
-  const leaders =
-    entries.length >= 3 ? entries.slice(0, 3) : entries.slice(0, 1);
-  const rest = entries.slice(leaders.length);
-  return (
-    <>
-      <SectionTitle
-        title="Territory leaderboard"
-        detail={
-          mine
-            ? `Your rank #${mine.rank} · ${formatArea(mine.areaM2, units)}`
-            : "You are unranked"
-        }
-      />
-      {!entries.length && (
-        <Notice icon="trophy" title="No ranked territories yet" />
-      )}
-      {!!leaders.length && (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-start",
-            gap: 6,
-            paddingHorizontal: 1,
-          }}
-        >
-          {leaders.map((entry) => (
-            <Surface
-              key={entry.rank}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                padding: 6,
-                alignItems: "center",
-                marginTop: entry.rank === 1 ? 0 : 12,
-                borderTopColor: entry.rank === 1 ? c.lime : gc.glassBorder,
-                borderTopWidth: 2,
-              }}
-            >
-              <Label
-                style={{
-                  color: c.lime,
-                  fontFamily: tokens.font.display,
-                  fontSize: 19,
-                }}
-              >{`#${entry.rank}`}</Label>
-              <Avatar
-                athlete={entry.avatarAthlete ?? undefined}
-                name={entry.name}
-                size={40}
-              />
-              <RankName entry={entry} />
-              <Label
-                style={{
-                  color: c.secondary,
-                  textAlign: "center",
-                  fontSize: 12,
-                }}
-              >
-                {formatArea(entry.areaM2, units)}
-              </Label>
-              <Label
-                style={{
-                  color: c.secondary,
-                  textAlign: "center",
-                  fontSize: 11,
-                }}
-              >
-                {entry.count} {entry.count === 1 ? "territory" : "territories"}
-              </Label>
-            </Surface>
-          ))}
-        </View>
-      )}
-      {rest.map((entry) => (
-        <View
-          key={entry.rank}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            minHeight: 60,
-            padding: 8,
-            borderRadius: 9,
-            backgroundColor: entry.mine ? c.elevated : c.ink,
-          }}
-        >
-          <Label
-            style={{
-              color: c.secondary,
-              minWidth: 26,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
-            {entry.rank}
-          </Label>
-          <Avatar
-            athlete={entry.avatarAthlete ?? undefined}
-            name={entry.name}
-            size={34}
-          />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <RankName entry={entry} />
-            <Label style={{ color: c.secondary, fontSize: 12 }}>
-              {entry.count} {entry.count === 1 ? "territory" : "territories"}
-            </Label>
-          </View>
-          <Label style={{ fontSize: 12, fontVariant: ["tabular-nums"] }}>
-            {formatArea(entry.areaM2, units)}
-          </Label>
-        </View>
-      ))}
-    </>
-  );
-}
-
-function RankName({ entry }: { entry: GameHome["leaderboard"][number] }) {
-  const c = useColors();
-  const { social } = useSocial();
-  const authorized =
-    entry.avatarAthlete &&
-    social?.friends.some((person) => person.id === entry.avatarAthlete);
-  const name = (
-    <Label
-      numberOfLines={2}
-      style={{
-        color: entry.mine ? c.lime : c.ice,
-        fontFamily: tokens.font.strong,
-        fontSize: 12,
-      }}
-    >
-      {entry.name}
-      {entry.mine ? " (you)" : ""}
-    </Label>
-  );
-  return authorized ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`View ${entry.name}'s profile`}
-      onPress={() => openAthlete(entry.avatarAthlete!)}
-      style={{ minHeight: 44, justifyContent: "center" }}
-    >
-      {name}
-    </Pressable>
-  ) : (
-    name
   );
 }

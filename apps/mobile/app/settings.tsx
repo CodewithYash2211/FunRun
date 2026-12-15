@@ -64,6 +64,7 @@ export default function Settings() {
       <Page
         title="Settings"
         compact
+        glass
         action={<IconAction label="Back to You" icon="back" onPress={back} />}
       >
         {[
@@ -185,6 +186,7 @@ function SettingsCategory({
       <Page
         title={category.title}
         compact
+        glass
         action={
           <IconAction
             label="Back to Settings"

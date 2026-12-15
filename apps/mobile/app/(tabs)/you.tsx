@@ -45,6 +45,7 @@ export default function You() {
     <Page
       title="You"
       compact
+      glass
       action={
         <IconAction
           label="Settings"
@@ -53,7 +54,7 @@ export default function You() {
         />
       }
     >
-      <Surface style={{ padding: 13 }}>
+      <Surface raised style={{ padding: 13 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Avatar
             athlete={owner ?? undefined}

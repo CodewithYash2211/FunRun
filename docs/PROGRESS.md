@@ -282,3 +282,9 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Implemented. Simplified shared glass to one soft tint and a thin edge, retained the six-tab dock and its selection animation, matched the Run and Walk icon strokes, compacted the empty weekly chart, and refined the Home and GO actions.
 - Tested. TypeScript, ESLint, 39 focused tests, and Gradle release assembly with Android lint passed. Reviewed Playwright fixtures at 320 and 390 px in both themes. Verified the private ARM64 rc.4 APK, version code 7, with the dedicated signer, runtime `1.0.3-native.1`, OTA disabled, and all 20 earlier APK hashes intact.
 - Planned. Verify the finish and in-place data retention on an Android device with the dedicated-signed rc.3 installed. ADB reported no attached device.
+
+## Task 020D glass and Rankings visual review
+
+- Implemented. Arena Rankings now features first place, pairs second and third, and groups the remaining ranks in a table with a distinct signed-in row. Shared frosted surfaces, circular controls, and dock finish follow the light and dark material references.
+- Tested. TypeScript, ESLint, and 37 focused tests passed. Playwright captured both appearances at 320 and 390 px and checked ranking order, zero to two entries, profile-link visibility, and live Mapbox rendering.
+- Blocked. The next private Android build awaits owner approval of the screenshots. Native appearance remains unverified.

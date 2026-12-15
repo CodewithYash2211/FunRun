@@ -5,6 +5,7 @@ import { BrandLogo } from "../../src/BrandLogo";
 import { Icon, Label } from "../../src/ui";
 import { tokens } from "../../src/theme";
 import { useColors } from "../../src/appearance";
+import { GlassSheen } from "../../src/GlassSheen";
 import { Surface } from "../../src/consumer";
 import { useConquest } from "../../src/conquest/context";
 import { formatArea } from "../../src/conquest/geometry";
@@ -44,14 +45,14 @@ export default function Home() {
   const textStyle = { color: c.secondary, fontSize: 13, lineHeight: 19 };
   const headingStyle = styles.sectionTitle;
 
-  return (
+  const dashboard = (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.ink }}
+      style={{ flex: 1 }}
       contentContainerStyle={styles.content}
     >
       <View>
         <View style={styles.heroTop}>
-          <BrandLogo width={152} />
+          <BrandLogo width={160} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <IconAction
               icon="bell"
@@ -72,7 +73,7 @@ export default function Home() {
         </Label>
       </View>
 
-      <Surface>
+      <Surface raised>
         <View style={styles.sectionHeader}>
           <Label accessibilityRole="header" style={headingStyle}>
             This week
@@ -269,6 +270,12 @@ export default function Home() {
         </View>
       )}
     </ScrollView>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: c.ink }}>
+      <GlassSheen variant="ambient" />
+      {dashboard}
+    </View>
   );
 }
 

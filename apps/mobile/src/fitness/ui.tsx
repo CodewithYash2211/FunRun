@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { Label, Icon, useUiStyles, type IconName } from "../ui";
 
 import { useColors, useGlassColors } from "../appearance";
+import { GlassSheen } from "../GlassSheen";
 import { RouteInk } from "../running/RouteInk";
 import { statistics } from "../running/model";
 import { distanceLabel, paceLabel, type Fact, type Units } from "./model";
@@ -48,11 +49,13 @@ export function IconAction({
           borderRadius: 17,
           justifyContent: "center",
           alignItems: "center",
-          backgroundColor: gc.glassElevated,
+          backgroundColor: gc.glassLens,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: gc.glassBorder,
+          borderTopColor: gc.glassEdge,
         }}
       >
+        <GlassSheen radius={17} variant="lens" />
         <Icon name={icon} />
       </View>
     </Pressable>

@@ -10,10 +10,8 @@ import { useGame } from "../../src/demo/context";
 import { useConquest } from "../../src/conquest/context";
 import { ConquestPractice } from "../../src/conquest/Practice";
 import { Segmented } from "../../src/consumer";
-import {
-  TerritoryCollection,
-  TerritoryRankings,
-} from "../../src/conquest/TerritoryCollection";
+import { TerritoryCollection } from "../../src/conquest/TerritoryCollection";
+import { TerritoryRankings } from "../../src/conquest/TerritoryRankings";
 import { CommunityChallenges } from "../../src/community/CommunityChallenges";
 
 const sections = ["Challenges", "Territories", "Rankings"] as const;
@@ -39,7 +37,7 @@ export default function Arena() {
     (territory) => territory.mine && territory.state === "contested",
   );
   return (
-    <Page title="Arena" compact>
+    <Page title="Arena" compact glass>
       {!demo ? (
         <>
           <Segmented options={sections} value={section} onChange={setSection} />

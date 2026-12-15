@@ -28,6 +28,8 @@ export function useGlassColors() {
   const material = glassPalette[useLightAppearance() ? "light" : "dark"];
   return {
     glassPrimary: material.primary,
+    glassRaised: material.raised,
+    glassLens: material.lens,
     glassElevated: material.elevated,
     glassDock: material.dock,
     glassDialog: material.dialog,

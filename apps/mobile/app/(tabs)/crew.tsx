@@ -149,6 +149,7 @@ export default function Crew() {
     <Page
       title="Crew"
       compact
+      glass
       action={
         enabled ? (
           <IconAction

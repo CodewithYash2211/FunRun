@@ -34,8 +34,9 @@ export default function Go() {
   const [mode, setMode] = useState<"Run" | "Walk">("Run");
   if (!demo)
     return (
-      <Page title="GO" compact>
+      <Page title="GO" compact glass>
         <Surface
+          raised
           style={{
             padding: 18,
             gap: 12,

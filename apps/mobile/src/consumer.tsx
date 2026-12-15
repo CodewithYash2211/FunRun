@@ -15,15 +15,18 @@ import { GlassSheen } from "./GlassSheen";
 export function Surface({
   children,
   style,
-}: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  const { glassPrimary, glassEdge, glassCardShadow } = useGlassColors();
+  raised = false,
+}: React.PropsWithChildren<{ style?: ViewStyle; raised?: boolean }>) {
+  const { glassPrimary, glassRaised, glassEdge, glassBorder, glassCardShadow } =
+    useGlassColors();
   return (
     <View
       style={[
         s.surface,
         {
-          backgroundColor: glassPrimary,
-          borderColor: glassEdge,
+          backgroundColor: raised ? glassRaised : glassPrimary,
+          borderColor: glassBorder,
+          borderTopColor: glassEdge,
           boxShadow: glassCardShadow,
         },
         style,
@@ -255,9 +258,14 @@ export function Segmented<T extends string>({
     <View
       style={[
         s.segments,
-        { backgroundColor: gc.glassPrimary, borderColor: gc.glassBorder },
+        {
+          backgroundColor: gc.glassPrimary,
+          borderColor: gc.glassBorder,
+          borderTopColor: gc.glassEdge,
+        },
       ]}
     >
+      <GlassSheen radius={12} />
       {options.map((option) => (
         <Segment
           key={option}
@@ -297,7 +305,7 @@ const s = StyleSheet.create({
   },
   segments: {
     borderRadius: 12,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: 3,
     flexDirection: "row",
     gap: 2,

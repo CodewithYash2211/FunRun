@@ -41,6 +41,7 @@ export function Page({
   header,
   action,
   compact,
+  glass = false,
   refreshControl,
 }: React.PropsWithChildren<{
   eyebrow?: string;
@@ -48,6 +49,7 @@ export function Page({
   header?: React.ReactNode;
   action?: React.ReactNode;
   compact?: boolean;
+  glass?: boolean;
   refreshControl?: React.ReactElement<RefreshControlProps>;
 }>) {
   const styles = useUiStyles();
@@ -58,9 +60,9 @@ export function Page({
   ) : (
     <Heading>{title}</Heading>
   );
-  return (
+  const scroll = (
     <ScrollView
-      style={styles.page}
+      style={glass ? { flex: 1 } : styles.page}
       refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
@@ -87,6 +89,12 @@ export function Page({
       {children}
     </ScrollView>
   );
+  return glass ? (
+    <View style={styles.page}>
+      <GlassSheen variant="ambient" />
+      {scroll}
+    </View>
+  ) : scroll;
 }
 export function Button({
   label,

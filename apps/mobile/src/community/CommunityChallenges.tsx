@@ -160,16 +160,8 @@ export function CommunityChallenges() {
   const card = (r: CommunityRecord, feature = false) => (
     <Surface
       key={r.key}
-      style={
-        feature
-          ? {
-              padding: 17,
-              borderTopWidth: 3,
-              borderTopColor: colors.lime,
-              backgroundColor: colors.elevated,
-            }
-          : { padding: 10 }
-      }
+      raised={feature}
+      style={{ padding: feature ? 17 : 10 }}
     >
       <Pressable
         accessibilityRole="button"
