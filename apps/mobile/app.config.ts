@@ -55,7 +55,7 @@ const config: ExpoConfig = {
   slug: brand.slug,
   owner: "yashvaidya",
   scheme: brand.scheme,
-  version: integratedCandidate ? "1.0.3-rc.5" : "1.0.2",
+  version: integratedCandidate ? "1.0.3-rc.6" : "1.0.2",
   // Bump the runtime and rebuild whenever the native contract changes.
   runtimeVersion: "1.0.3-native.1",
   updates: {
