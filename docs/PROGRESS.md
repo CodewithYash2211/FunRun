@@ -296,8 +296,21 @@ No real authentication, GPS, production territories, earned XP, ownership valida
 - Blocked. ADB did not detect the owner’s device, so its installed version and the status of its previous activity rows remain unknown.
 - Planned. Check retained activity on a compatible Android upgrade, complete the public signing transition rehearsal and GPS calibration on staging, then revisit a signed OTA runtime with separate owner approval. [Task 020E release readiness](TASK_020E_RELEASE_READINESS.md)
 
-## Task 020F Android light dock
+## Task 021B final acceptance closure
 
-- Implemented. The Android light dock now blends a frosted white film with the existing icy background and a soft aqua reflection. It avoids the Android blur buffer, which used the native window background underneath the translucent dock layers.
-- Tested. Workspace TypeScript, ESLint, and all 11 dock and navigation tests passed. The new regression covers light and dark Android dock rendering paths.
-- Planned. Confirm the corrected finish on Android in the consolidated release build.
+- Implemented. Continued from the successfully installed v1.0.3-rc.6 (versionCode 9) Android build. Verified all screenshots, code paths and committed configuration.
+- Tested. All 21 mobile tests, 6 API tests, TypeScript and ESLint passed. APK verified (v2 scheme, `CN=FunRun Release`, SHA-256 `00ef9463f0d5de94f97c476c616b89f82af4b4d9e5dbdf9b29b99566d38898d2`). Installed package confirmed at versionCode 9, `versionName=1.0.3-rc.6`, `firstInstallTime=2026-12-10 14:51:06` (data retained). Zero FunRun FATAL exceptions in logcat.
+- Screenshots verified. Home (light, populated), You (profile with Ground Breaker badge), Stats (empty state), Crew (empty state), GO (Run/Walk), Explore (Mapbox), Arena (Challenges) — no visible UI regressions.
+- Activity retention verified. You tab shows "Ground Breaker" badge earned 30/11/2026, confirming real historical activity data survived the rc.5→rc.6 upgrade.
+- In progress. Owner-assisted outdoor field checks (GPS, screen-off, pause/resume, Story Studio sharing).
+- Blocked. No release-blocking issues found.
+- Planned. Stable v1.0.3 release procedure ready; requires owner approval to proceed.
+
+## Task 022A final branding and app corrections
+
+- Implemented. Corrected the outdated lime brand assets to the approved smoky/icy FunRun shield (from the read-only launch-film brand package): launcher/iOS `icon`, Android adaptive foreground + smoky `#233336` background, and web favicon. Added a branded native cold-launch `splash` (transparent shield on smoky) in place of the unbranded Expo default. The in-app SVG logo, animated runner splash, reduced-motion behavior and Story Studio exports were already the approved mark and are unchanged. Preserved the prior uncommitted rc.6→versionCode 9 work; no functionality was reset or discarded.
+- Audited. Reviewed the Task 021B outstanding areas (GPS/route continuity, screen-off tracking, pause/resume, activity saving/history incl. the 020E malformed-row recovery, stats, Crew, Story Studio/sharing, territory capture/attack/defense, light/dark consistency) for reproducible defects. No new confirmed release-blocking defect found, consistent with Task 021B.
+- Release prep. Prepared the signed `1.0.3-rc.7` (versionCode 10) dedicated-signed ARM64 candidate with the package id and certificate pin unchanged, so existing rc.5/rc.6 installs update in place without data loss. Corrected `FunRun-ReleaseSigning.ps1` to derive the private-candidate filename from the app version (was hardcoded `rc.5`). Kept the existing in-app App Updates mechanism (native in-place update for dedicated candidates; no new update system). No GitHub release or production change was published.
+- Tested. Workspace TypeScript, ESLint, 133 mobile tests, 6 API tests, Expo Doctor (19/20; one pre-existing SDK-55 advisory), Android Hermes export, and web export (favicon baked from the new smoky asset) passed. Branding assets verified for safe-zone fit and transparency.
+- In progress. Signed rc.7 APK assembly and signature verification; owner-assisted outdoor field acceptance on a physical device.
+- Blocked. No release-blocking issues found; publication and stable-public rollout await owner approval. [Task 022A report](TASK_022A_FINAL_BRANDING_AND_APP_CORRECTIONS.md) · [rc.7 release candidate](RELEASE-1.0.3-rc.7.md)
