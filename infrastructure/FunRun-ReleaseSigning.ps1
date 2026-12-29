@@ -117,7 +117,15 @@ try {
         $artifactName = "FunRun-Secure-Migration-$Channel.apk"
         if ($ReleaseCandidate) {
             $env:FUNRUN_ANDROID_RELEASE_CANDIDATE = '1'
-            $artifactName = 'FunRun-1.0.3-rc.5-arm64.apk'
+            # Derive the candidate filename from the app's current integrated
+            # version so each build is stored under its own version and never
+            # overwrites an earlier private candidate artifact.
+            $cfgText = Get-Content -LiteralPath (Join-Path $mobile 'app.config.ts') -Raw
+            if ($cfgText -match 'integratedCandidate\s+\?\s*"([^"]+)"') {
+                $artifactName = "FunRun-$($Matches[1])-arm64.apk"
+            } else {
+                $artifactName = 'FunRun-1.0.3-arm64.apk'
+            }
         }
         $fingerprint = Show-Fingerprint
     }

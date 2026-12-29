@@ -55,7 +55,7 @@ const config: ExpoConfig = {
   slug: brand.slug,
   owner: "yashvaidya",
   scheme: brand.scheme,
-  version: integratedCandidate ? "1.0.3-rc.6" : "1.0.2",
+  version: integratedCandidate ? "1.0.3-rc.7" : "1.0.2",
   // Bump the runtime and rebuild whenever the native contract changes.
   runtimeVersion: "1.0.3-native.1",
   updates: {
@@ -80,6 +80,16 @@ const config: ExpoConfig = {
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "../../assets/branding/funrun-icon.png",
+  // Branded native cold-launch splash (shown before the JS animated Splash renders).
+  // Transparent shield crest on the approved smoky background; `contain` avoids any
+  // cropping or stretching of the mark. imageWidth 200 is Expo's top-level-splash
+  // default, honored identically on Android and iOS so both stay consistent.
+  splash: {
+    image: "../../assets/branding/funrun-splash-logo.png",
+    backgroundColor: "#233336",
+    resizeMode: "contain",
+    imageWidth: 200,
+  },
   plugins: [
     "expo-router",
     "expo-font",
@@ -111,11 +121,11 @@ const config: ExpoConfig = {
   ios: { supportsTablet: false, bundleIdentifier: "com.funrun.mobile" },
   android: {
     package: "com.funrun.mobile",
-    versionCode: integratedCandidate ? 8 : signedCandidate ? 3 : 2,
+    versionCode: integratedCandidate ? 10 : signedCandidate ? 3 : 2,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: "../../assets/branding/funrun-adaptive-foreground.png",
-      backgroundColor: "#07111F",
+      backgroundColor: "#233336",
     },
   },
   web: {
