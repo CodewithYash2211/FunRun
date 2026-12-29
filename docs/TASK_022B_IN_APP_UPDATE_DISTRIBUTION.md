@@ -41,16 +41,18 @@ what keeps the stable `v1.0.2` and the Embarko download link (and the deployment
   true`, `make_latest: false`, a distinct asset name, and a hard guard that `latest` must remain `v1.0.2`.
 - Staging done: the rc.7 build commit (`2532d15`, Task 022A branding) was pushed to
   `codex/task-020-ui-corrections` so the release is traceable to the exact code that built the APK.
-- `check` mode passed: `push: true`, `candidateExists: false`, `latestTag: v1.0.2`.
-- **Status: publication is pending approval.** The publish call is the one mutating step that publishes a
-  public prerelease; the auto-mode guard blocked it. To complete, run:
-
-  ```powershell
-  cd D:\FunRun
-  node artifacts\release-v1.0.3-rc.7\github.cjs publish
-  ```
-
-  Then verify with `node artifacts\release-v1.0.3-rc.7\github.cjs verify` (re-checks the candidate asset
+- **Status: PUBLISHED and independently verified (2026-12-29).** The candidate is live:
+  - Release: `https://github.com/CodewithYash2211/FunRun/releases/tag/v1.0.3-rc.7` (prerelease).
+  - Download: `https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.3-rc.7/FunRun-1.0.3-rc.7-arm64.apk` —
+    confirmed **HTTP 200**, content-type `application/vnd.android.package-archive`.
+  - Stable **unchanged**: `…/releases/latest/download/FunRun.apk` still resolves to **v1.0.2** (not rc.7),
+    so the Embarko download link and the live FunRun deployment URL are untouched.
+  - `verify` mode returned `ok: true`: candidate asset digest `5c03dd90…`, size 72,115,174; stable `v1.0.2`
+    `FunRun.apk` digest `3c3dbc59…` intact.
+- Two publish-script defects surfaced and were **fixed** during publication (no effect on the stable release):
+  `make_latest` was passed as a boolean (`GitHub` requires the string `"false"`), and `existing` was declared
+  `const` but reassigned on the create path. Both corrected in the script; `publish` is now idempotent.
+- Commands: `node artifacts\release-v1.0.3-rc.7\github.cjs publish` then `… verify` (re-checks the candidate
   digest/size **and** that `latest` is still `v1.0.2` with the stable `FunRun.apk` digest intact).
 
 ## 5. Can an existing rc.6 install discover rc.7 in-app?

@@ -48,6 +48,7 @@ remains `latest`, and the live Embarko download link / FunRun deployment URL are
 - SHA-256: `5c03dd90cb472722c4eacd476b0c81da0b460c53af89e40674cb82c412d69817`
 - Signing (verified): APK Signature Scheme v2, `CN=FunRun Release`, certificate SHA-256 `4125eab7605f473eb7b89c2b56b2e9d9313e5d98375c5ce22f584b8e8dc52827`. Package `com.funrun.mobile`, versionCode 10, versionName `1.0.3-rc.7`.
 - Candidate download URL: `https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.3-rc.7/FunRun-1.0.3-rc.7-arm64.apk` (prerelease; **not** the stable `…/latest/download/FunRun.apk`, which stays v1.0.2).
+- **Status: published & verified (2026-12-29).** Release live at `…/releases/tag/v1.0.3-rc.7`; download confirmed HTTP 200 (`application/vnd.android.package-archive`); stable `v1.0.2` `latest` and the Embarko download link unchanged.
 - Publish / verify: `node artifacts\release-v1.0.3-rc.7\github.cjs publish` then `… verify` (guard asserts `latest` stays `v1.0.2`). See [Task 022B](TASK_022B_IN_APP_UPDATE_DISTRIBUTION.md).
 - In-place: rc.6 (versionCode 9) → rc.7 (versionCode 10), same package + same certificate → in-place update, local data retained.
 - Changelog: the “What changed since rc.6” section above.
