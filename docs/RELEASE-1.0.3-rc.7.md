@@ -36,10 +36,18 @@ Because the package identity and signing certificate are unchanged and the versi
 
 The in-app update path (`app-updates.ts` / `AppUpdatesSettings.tsx`, `expo-updates`) is **unchanged**. For dedicated signed candidates `updates.enabled=false`, so the Settings screen shows “App updates are unavailable in this version of FunRun” (bundled candidate, no native OTA) — matching the Task 021B “Bundled with app / no update” check. No separate update system was introduced. This RC is delivered as a native in-place update for existing dedicated-signed users.
 
-## Update metadata (prepared, not published)
+## Update metadata (Task 022B — distributed as a prerelease candidate)
+
+The in-app App Updates section is `expo-updates` **JS-bundle OTA only** and cannot install a native APK
+(for a signed bundled candidate `updates.enabled=false` → “App updates are unavailable in this version of
+FunRun”). rc.7 is therefore distributed through the **existing authorized path: the GitHub release
+download, published as a prerelease candidate** (not `latest`, not a stable release). Stable `v1.0.2`
+remains `latest`, and the live Embarko download link / FunRun deployment URL are **unchanged**.
 
 - Candidate APK path: `%LOCALAPPDATA%\FunRunSigning\candidate-apks\FunRun-1.0.3-rc.7-arm64.apk` (72,115,174 bytes)
 - SHA-256: `5c03dd90cb472722c4eacd476b0c81da0b460c53af89e40674cb82c412d69817`
 - Signing (verified): APK Signature Scheme v2, `CN=FunRun Release`, certificate SHA-256 `4125eab7605f473eb7b89c2b56b2e9d9313e5d98375c5ce22f584b8e8dc52827`. Package `com.funrun.mobile`, versionCode 10, versionName `1.0.3-rc.7`.
-- Download URL (existing convention): private candidate is copied to the device by the owner (no public URL). If a public stable is later approved, the GitHub release asset model (`…/releases/latest/download/FunRun.apk`, linked from funrun.embarko.app) applies.
+- Candidate download URL: `https://github.com/CodewithYash2211/FunRun/releases/download/v1.0.3-rc.7/FunRun-1.0.3-rc.7-arm64.apk` (prerelease; **not** the stable `…/latest/download/FunRun.apk`, which stays v1.0.2).
+- Publish / verify: `node artifacts\release-v1.0.3-rc.7\github.cjs publish` then `… verify` (guard asserts `latest` stays `v1.0.2`). See [Task 022B](TASK_022B_IN_APP_UPDATE_DISTRIBUTION.md).
+- In-place: rc.6 (versionCode 9) → rc.7 (versionCode 10), same package + same certificate → in-place update, local data retained.
 - Changelog: the “What changed since rc.6” section above.

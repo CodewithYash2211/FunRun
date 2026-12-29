@@ -1,5 +1,13 @@
 # Progress
 
+## Task 022B in-app update distribution (rc.7)
+
+- Determined. The in-app App Updates section is `expo-updates` **JS-bundle OTA only** (`u.expo.dev`); for the dedicated signed candidate `updates.enabled=false`, so it cannot install a native APK. The existing authorized distribution path is the **GitHub release download**.
+- Staged. rc.7 is published as a **prerelease candidate** (not `latest`), distinct asset name, hard guard that `latest` stays `v1.0.2`. Reuses the owner's `release-v1.0.2` credential + upload helpers. Task branch pushed so the release is traceable to the build commit.
+- Verified. Candidate APK 72,115,174 bytes, SHA-256 `5c03dd90…`, package `com.funrun.mobile`, versionCode 10, signer `CN=FunRun Release` (`4125eab7…`). In-place update over rc.6 (code 9), no uninstall, data retained.
+- Pending owner approval. The publish call is the one step that creates the public prerelease; run `node artifacts\release-v1.0.3-rc.7\github.cjs publish`, then `… verify`. Stable v1.0.2 and the live FunRun deployment URL are unchanged.
+- See [Task 022B report](TASK_022B_IN_APP_UPDATE_DISTRIBUTION.md).
+
 ## Task 020A UI stabilization
 
 - Implemented. Restored Home’s weekly distance chart, compact first-run action and inbox link. Unified light and dark surfaces, lettering, route preview contrast and the six-tab dock. Glass styling uses translucent surfaces with a single tint per card.
