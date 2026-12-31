@@ -1,5 +1,16 @@
 # Progress
 
+## Task 023 final stable release & Embarko deployment (v1.0.3)
+
+- In progress. Owner confirmed rc.7 physical outdoor-device acceptance (all application tests passed, no
+  regressions in auth, GPS, activity history, territory, Stats, Crew or Story Studio) on 31 December 2026.
+  Stable v1.0.3 is advanced from the accepted rc.7 source to versionName `1.0.3` / Android versionCode
+  **11** (greater than rc.7's 10), package `com.funrun.mobile` and the dedicated signing identity
+  (`CN=FunRun Release`, cert `4125eab7…`) unchanged → in-place update for existing installs, local data
+  retained. Build, quality gates, publication (stable `v1.0.3` as `latest` via the existing authorized
+  GitHub release workflow, `FunRun.apk` asset), Embarko page version-text update, and production
+  verification follow. Stable `v1.0.2` is preserved as a full rollback. See [Task 023](TASK_023_FINAL_STABLE_RELEASE_AND_DEPLOYMENT.md).
+
 ## Task 022B in-app update distribution (rc.7)
 
 - Determined. The in-app App Updates section is `expo-updates` **JS-bundle OTA only** (`u.expo.dev`); for the dedicated signed candidate `updates.enabled=false`, so it cannot install a native APK. The existing authorized distribution path is the **GitHub release download**.
